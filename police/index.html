@@ -14,12 +14,12 @@ kbd{font:800 10px system-ui;border:1px solid #ffffff45;border-bottom-width:2px;b
 @media(max-width:700px){#help{display:none}#speed{width:88px;height:88px;right:10px;bottom:12px}#speed b{font-size:28px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body>
-<div id="game"></div><div id="brand" class="panel">POLICE PURSUIT<small>FORD SHELBY GT500 POLICE · FAHRTEST</small></div><div id="status" class="panel">3D-MODELL LÄDT</div>
+<div id="game"></div><div id="brand" class="panel">POLICE PURSUIT<small>POLIZEI STREIFENWAGEN · FAHRTEST</small></div><div id="status" class="panel">3D-MODELL LÄDT</div>
 <button id="sir" class="panel">E · BLAULICHT: AUS</button><div id="speed" class="panel"><div><b id="num">0</b><span>KM/H</span></div></div>
 <div id="help" class="panel"><span><kbd>W</kbd> Gas</span><span><kbd>S</kbd> Rückwärts</span><span><kbd>A</kbd><kbd>D</kbd> Lenken</span><span><kbd>SPACE</kbd> Bremse</span><span><kbd>E</kbd> Blaulicht</span><span><kbd>R</kbd> Reset</span></div>
 <div id="loading"><div class="spin"></div><b>POLIZEIAUTO WIRD GELADEN</b><small id="loadText">Das Fahrzeugmodell wird geladen. Bitte kurz warten …</small></div>
 <script type="module">
-import * as THREE from "three";import{FBXLoader}from"three/addons/loaders/FBXLoader.js";
+import * as THREE from "three";import{GLTFLoader}from"three/addons/loaders/GLTFLoader.js";
 const $=id=>document.getElementById(id),scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb5c2);scene.fog=new THREE.Fog(0x9eb5c2,180,620);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1200);const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;$("game").appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdcecff,0x59604f,1.5));const sun=new THREE.DirectionalLight(0xffedcf,2);sun.position.set(-80,120,60);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
@@ -28,19 +28,19 @@ const city=new THREE.Group();scene.add(city);const road=mat(0x292f34),walk=mat(0
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),mat(0x657765));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
 for(let i=-5;i<=5;i++){let p=i*70;addBox(city,13,.12,760,p,0,0,road);addBox(city,760,.12,13,0,0,p,road);for(let z=-360;z<=360;z+=12)addBox(city,.15,.014,5,p,.07,z,line);for(let x=-360;x<=360;x+=12)addBox(city,5,.014,.15,x,.07,p,line);for(let s of [-1,1]){addBox(city,1.3,.16,760,p+s*7.3,.02,0,walk);addBox(city,760,.16,1.3,0,.02,p+s*7.3,walk)}}
 let seed=173;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};for(let gx=-5;gx<5;gx++)for(let gz=-5;gz<5;gz++){for(let j=0;j<4;j++){let x=gx*70+(rand()-.5)*35,z=gz*70+(rand()-.5)*35,w=10+rand()*15,d=10+rand()*15,h=9+rand()*34;addBox(city,w,h,d,x,h/2,z,walls[Math.floor(rand()*walls.length)])}}
-let car=null,wheels=[],steerWheels=[],speed=0,yaw=0,keys={},siren=false;const loader=new FBXLoader();
-loader.load("./assets/FINAL_MOPDEL_COP13.fbx",model=>{
-car=new THREE.Group();
-model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(/wheel|tire/i.test(o.name))wheels.push(o)}});
+let car=null,wheels=[],steerWheels=[],speed=0,yaw=0,keys={},siren=false;const loader=new GLTFLoader();
+loader.load("./assets/police-car.glb",gltf=>{
+const model=gltf.scene;car=new THREE.Group();
+model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const n=o.name.toLowerCase();if(n.includes("wheel_"))wheels.push(o);if(n.includes("steer_"))steerWheels.push(o)}});
 let bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),factor=5.1/Math.max(size.x,size.z);
 model.scale.setScalar(factor);bounds.setFromObject(model);
 model.position.x-=(bounds.min.x+bounds.max.x)/2;model.position.z-=(bounds.min.z+bounds.max.z)/2;model.position.y-=bounds.min.y;
 bounds.setFromObject(model);const roof=bounds.max.y;
 car.add(model);
-const dark=new THREE.MeshStandardMaterial({color:0x18232c,metalness:.5,roughness:.3}),blue=new THREE.MeshStandardMaterial({color:0x168cff,emissive:0x087dff,emissiveIntensity:0}),red=new THREE.MeshStandardMaterial({color:0xff283a,emissive:0xff1025,emissiveIntensity:0});
-addBox(car,1.35,.12,.3,0,roof+.1,0,dark);addBox(car,.55,.13,.24,-.34,roof+.19,0,blue);addBox(car,.55,.13,.24,.34,roof+.19,0,red);car.userData.lights=[blue,red];scene.add(car);
+const blue=new THREE.PointLight(0x168cff,0,12,2),red=new THREE.PointLight(0xff283a,0,12,2);
+blue.position.set(-.42,roof+.18,0);red.position.set(.42,roof+.18,0);car.add(blue,red);car.userData.lights=[blue,red];scene.add(car);
 $("status").textContent="BEREIT ZUM FAHREN";$("loading").classList.add("hide");
-},e=>{if(e.loaded)$("loadText").textContent="Lade Ford Shelby: "+Math.round(e.loaded/Math.max(e.total,1)*100)+"%"},e=>{$("loadText").textContent="Modell oder Texturen fehlen. Bitte den Inhalt des Assets-Ordners nach police/assets/ kopieren. "+(e.message||"")});
+},e=>{if(e.loaded)$("loadText").textContent="Lade Polizeiauto: "+Math.round(e.loaded/Math.max(e.total,1)*100)+"%"},e=>{$("loadText").textContent="Das Polizeiauto konnte nicht geladen werden: "+(e.message||"Datei fehlt")});
 function toggle(){siren=!siren;$("sir").textContent="E · BLAULICHT: "+(siren?"AN":"AUS");$("sir").style.background=siren?"#164b79":"#101923d9"}$("sir").onclick=toggle;
 addEventListener("keydown",e=>{keys[e.key.toLowerCase()]=true;if(e.key===" ")e.preventDefault();if(e.key.toLowerCase()==="e")toggle();if(e.key.toLowerCase()==="r"&&car){car.position.set(0,0,0);yaw=0;speed=0}});addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 let last=performance.now();function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.04);last=now;if(car){let f=keys.w||keys.arrowup,b=keys.s||keys.arrowdown,st=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0);if(f)speed+=12*dt;else if(b)speed-=7*dt;else speed*=Math.max(0,1-1.25*dt);if(keys[" "])speed*=Math.max(0,1-5.8*dt);speed=THREE.MathUtils.clamp(speed,-9,43);yaw+=st*1.35*THREE.MathUtils.clamp(Math.abs(speed)/7,0,1)*dt*(speed>=0?1:-1);car.rotation.y=yaw;car.position.x-=Math.sin(yaw)*speed*dt;car.position.z-=Math.cos(yaw)*speed*dt;wheels.forEach(w=>w.rotation.x-=speed*dt/.48);steerWheels.forEach(w=>w.rotation.y=st*.28);$("num").textContent=Math.round(Math.abs(speed)*3.6);if(siren){let flash=Math.sin(now*.025)>0;car.userData.lights[0].emissiveIntensity=flash?3:0;car.userData.lights[1].emissiveIntensity=flash?0:3}else car.userData.lights.forEach(m=>m.emissiveIntensity=0);
