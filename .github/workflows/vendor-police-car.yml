@@ -1,0 +1,45 @@
+name: Install CC0 police car model
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/vendor-police-car.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  add-police-car:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download the CC0 police patrol car
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p police/assets
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://tevy.dev/models/police-car/v1/lod0.glb" \
+            --output police/assets/police-car.glb
+          test "$(head -c 4 police/assets/police-car.glb)" = "glTF"
+          test "$(stat -c%s police/assets/police-car.glb)" -gt 100000
+
+      - name: Commit the model
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add police/assets/police-car.glb
+          if git diff --cached --quiet; then
+            echo "Police car model already exists."
+            exit 0
+          fi
+          git commit -m "Add CC0 police patrol car model"
+          git push origin HEAD:main
