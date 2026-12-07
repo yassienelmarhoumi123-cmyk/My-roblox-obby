@@ -45,27 +45,84 @@ for(let i=-5;i<=5;i++){
   addBox(city,5,.025,1.15,n*1.65,.11,p+side*5,line);
  }
 }
-// Häuser stehen nur in den Innenflächen der Blocks – die Straßen bleiben frei.
+// Detaillierte europäische Wohnhäuser mit Fassaden, Etagen und geneigten Dächern.
 let seed=173;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const facadeMats=[0xb8aa98,0xc3b9a7,0xaaa99e,0x9babb0,0xb7b0a5,0x9b9187].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.92}));
+const trim=new THREE.MeshStandardMaterial({color:0xe1d8c8,roughness:.8});
+const roofMats=[0x554b43,0x45494b,0x66574a,0x57534c].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
+const windowGlass=new THREE.MeshPhysicalMaterial({color:0x385566,roughness:.2,metalness:.18,clearcoat:.65});
+const frame=new THREE.MeshStandardMaterial({color:0xe8e5dc,roughness:.55});
+const metal=new THREE.MeshStandardMaterial({color:0x343b3e,metalness:.55,roughness:.48});
+const wood=new THREE.MeshStandardMaterial({color:0x594638,roughness:.82});
+const addRoofPanel=(x,y,z,w,d,angle,material)=>{const o=addBox(city,w,.32,d,x,y,z,material);o.rotation.z=angle;return o};
 for(let gx=-5;gx<5;gx++)for(let gz=-5;gz<5;gz++){
  const cx=gx*70+35,cz=gz*70+35;
  for(let j=0;j<2;j++){
-  const x=cx+(j===0?-14:14)+(rand()-.5)*3,z=cz+(rand()-.5)*24;
-  const w=10+rand()*5,d=17+rand()*9,h=12+rand()*22;
-  const body=addBox(city,w,h,d,x,h/2,z,walls[Math.floor(rand()*walls.length)]);
-  addBox(city,w+.35,.65,d+.35,x,h+.3,z,roofMats[Math.floor(rand()*roofMats.length)]);
-  // Fensterreihen an der zur Straße gerichteten Hausfront
-  const floors=Math.max(2,Math.floor(h/3.2));
+  const x=cx+(j===0?-14:14)+(rand()-.5)*2,z=cz+(rand()-.5)*20;
+  const w=10+rand()*4,d=16+rand()*8,floors=3+Math.floor(rand()*3),floorH=3.05,h=floors*floorH;
+  const wall=facadeMats[Math.floor(rand()*facadeMats.length)];
+  addBox(city,w,h,d,x,h/2,z,wall);
+  // Sockelzone und Gesimse zwischen den Etagen
+  addBox(city,w+.22,.42,d+.22,x,.23,z,dark);
+  for(let f=1;f<=floors;f++)addBox(city,w+.32,.16,d+.32,x,f*floorH,z,trim);
+  // Satteldach: zwei geneigte Dachflächen, First und sichtbare Ortgangkante
+  const rise=2.35,angle=Math.atan2(rise,w/2),slope=Math.sqrt((w/2)*(w/2)+rise*rise);
+  addRoofPanel(x-w/4,h+rise/2,z,slope,d+1.1,-angle,roofMats[Math.floor(rand()*roofMats.length)]);
+  addRoofPanel(x+w/4,h+rise/2,z,slope,d+1.1,angle,roofMats[Math.floor(rand()*roofMats.length)]);
+  addBox(city,.22,.22,d+1.35,x,h+rise,z,metal);
+  // Fenster mit Laibung, Rahmen, Fensterbank und Mittelsteg
   for(let f=0;f<floors;f++)for(let q=-1;q<=1;q++){
-   const wy=1.9+f*3.1;
-   addBox(city,1.35,1.35,.09,x+q*w*.27,wy,z-d/2-.055,glass);
-   addBox(city,1.35,1.35,.09,x+q*w*.27,wy,z+d/2+.055,glass);
+   const wx=x+q*w*.285,wy=.95+f*floorH;
+   addBox(city,1.55,1.82,.16,wx,wy,z-d/2-.09,trim);
+   addBox(city,1.28,1.52,.07,wx,wy,z-d/2-.19,windowGlass);
+   addBox(city,.075,1.52,.08,wx,wy,z-d/2-.245,frame);
+   addBox(city,1.28,.075,.08,wx,wy,z-d/2-.245,frame);
+   addBox(city,1.48,.13,.32,wx,wy-.94,z-d/2-.22,trim);
+   addBox(city,1.48,.1,.18,wx,wy+.97,z-d/2-.18,trim);
+   // Fensterläden
+   for(let side of [-1,1])addBox(city,.17,1.62,.12,wx+side*.82,wy,z-d/2-.2,wood);
+   // Kleine französische Balkone in oberen Stockwerken
+   if(f>0&&rand()>.42){
+    addBox(city,1.9,.12,.55,wx,wy-.88,z-d/2-.48,metal);
+    addBox(city,1.9,.08,.08,wx,wy-.12,z-d/2-.72,metal);
+    for(let k=-2;k<=2;k++)addBox(city,.055,.68,.055,wx+k*.43,wy-.49,z-d/2-.72,metal);
+   }
   }
-  for(let f=0;f<floors;f++)for(let side of [-1,1])
-   addBox(city,.09,1.25,1.35,x+side*(w/2+.055),1.9+f*3.1,z,glass);
-  // Eingang und kleines Vordach
-  addBox(city,1.5,2.4,.12,x,.0+1.2,z-d/2-.13,dark);
-  addBox(city,2.8,.18,1.2,x,2.55,z-d/2-.45,roofMats[0]);
+  // Seitenfenster
+  for(let f=0;f<floors;f++)for(let side of [-1,1]){
+   const sx=x+side*(w/2+.08),wy=.95+f*floorH;
+   addBox(city,.14,1.5,1.25,sx,wy,z,trim);addBox(city,.08,1.25,1.02,sx+side*.06,wy,z,windowGlass);
+  }
+  // Hauseingang mit Türblatt, Oberlicht und Stufen
+  const front=z-d/2-.24;
+  addBox(city,1.65,2.55,.18,x,1.35,front,trim);
+  addBox(city,1.28,2.18,.09,x,1.22,front-.12,wood);
+  addBox(city,.38,.38,.08,x,2.47,front-.18,windowGlass);
+  addBox(city,.09,.09,.1,x+.43,1.25,front-.2,metal);
+  addBox(city,2.35,.2,.9,x,.1,front-.55,trim);
+  // Regenrinne und Fallrohre
+  for(let side of [-1,1]){
+   addBox(city,.12,.16,d+.8,x+side*(w/2+.12),h+.12,z,metal);
+   addBox(city,.1,h+.25,.1,x+side*(w/2+.16),h/2,z-d/2-.3,metal);
+  }
+  // Schornstein und Dachgaube
+  if(rand()>.35){
+   const sx=x+(rand()-.5)*w*.55,sz=z+(rand()-.5)*d*.45;
+   addBox(city,.8,1.9,.8,sx,h+rise+1,sz,walls[Math.floor(rand()*walls.length)]);
+   addBox(city,.98,.16,.98,sx,h+rise+1.98,sz,metal);
+  }
+  if(rand()>.45){
+   const wx=x+(rand()-.5)*w*.4;
+   addBox(city,2.1,1.55,1.4,wx,h+1.05,z,wall);
+   addBox(city,1.1,.9,.08,wx,.0+h+1.05,z-d/2-.72,windowGlass);
+   addBox(city,2.3,.2,1.6,wx,h+1.9,z,roofMats[0]);
+  }
+  // Erdgeschoss-Schaufenster mit Markise bei einigen Gebäuden
+  if(rand()>.48){
+   addBox(city,2.9,2.15,.12,x+1.8,1.45,front-.12,windowGlass);
+   addBox(city,3.2,.22,.9,x+1.8,2.65,front-.5,roofMats[1]);
+   for(let k=-1;k<=1;k++)addBox(city,.08,1.8,.12,x+1.8+k*1.35,1.4,front-.2,frame);
+  }
  }
 }
 // Straßenlaternen mit warmem Lichtkörper und schmalem Mast
