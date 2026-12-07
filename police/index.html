@@ -19,7 +19,7 @@ kbd{font:800 10px system-ui;border:1px solid #ffffff45;border-bottom-width:2px;b
 <div id="help" class="panel"><span><kbd>W</kbd> Gas</span><span><kbd>S</kbd> Rückwärts</span><span><kbd>A</kbd><kbd>D</kbd> Lenken</span><span><kbd>SPACE</kbd> Bremse</span><span><kbd>E</kbd> Blaulicht</span><span><kbd>R</kbd> Reset</span></div>
 <div id="loading"><div class="spin"></div><b>POLIZEIAUTO WIRD GELADEN</b><small id="loadText">Das Fahrzeugmodell wird geladen. Bitte kurz warten …</small></div>
 <script type="module">
-import * as THREE from "three";import{GLTFLoader}from"three/addons/loaders/GLTFLoader.js";
+import * as THREE from "three";import{GLTFLoader}from"three/addons/loaders/GLTFLoader.js";import{MeshoptDecoder}from"three/addons/libs/meshopt_decoder.module.js";
 const $=id=>document.getElementById(id),scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb5c2);scene.fog=new THREE.Fog(0x9eb5c2,180,620);
 const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1200);const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;$("game").appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdcecff,0x59604f,1.5));const sun=new THREE.DirectionalLight(0xffedcf,2);sun.position.set(-80,120,60);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
@@ -28,7 +28,7 @@ const city=new THREE.Group();scene.add(city);const road=mat(0x292f34),walk=mat(0
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(1600,1600),mat(0x657765));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
 for(let i=-5;i<=5;i++){let p=i*70;addBox(city,13,.12,760,p,0,0,road);addBox(city,760,.12,13,0,0,p,road);for(let z=-360;z<=360;z+=12)addBox(city,.15,.014,5,p,.07,z,line);for(let x=-360;x<=360;x+=12)addBox(city,5,.014,.15,x,.07,p,line);for(let s of [-1,1]){addBox(city,1.3,.16,760,p+s*7.3,.02,0,walk);addBox(city,760,.16,1.3,0,.02,p+s*7.3,walk)}}
 let seed=173;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};for(let gx=-5;gx<5;gx++)for(let gz=-5;gz<5;gz++){for(let j=0;j<4;j++){let x=gx*70+(rand()-.5)*35,z=gz*70+(rand()-.5)*35,w=10+rand()*15,d=10+rand()*15,h=9+rand()*34;addBox(city,w,h,d,x,h/2,z,walls[Math.floor(rand()*walls.length)])}}
-let car=null,wheels=[],steerWheels=[],speed=0,yaw=0,keys={},siren=false;const loader=new GLTFLoader();
+let car=null,wheels=[],steerWheels=[],speed=0,yaw=0,keys={},siren=false;const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
 loader.load("./assets/police-car.glb",gltf=>{
 const model=gltf.scene;car=new THREE.Group();
 model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const n=o.name.toLowerCase();if(n.includes("wheel_"))wheels.push(o);if(n.includes("steer_"))steerWheels.push(o)}});
