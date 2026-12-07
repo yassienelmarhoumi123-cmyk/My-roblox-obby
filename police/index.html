@@ -33,7 +33,9 @@ loader.load("https://cdn.mint.gg/owned-artifacts/7f34ca5d4e37738f1d5d108d6bb72d1
 const model=gltf.scene;car=new THREE.Group();
 model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const n=o.name.toLowerCase();if(n.includes("wheel_"))wheels.push(o);if(n.includes("steer_"))steerWheels.push(o)}});
 let bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),factor=5.1/Math.max(size.x,size.z);
-model.scale.setScalar(factor);bounds.setFromObject(model);
+model.scale.setScalar(factor);
+// Das importierte Fahrzeugmodell zeigt lokal nach +Z; auf die Fahrtrichtung -Z ausrichten.
+model.rotation.y=Math.PI;bounds.setFromObject(model);
 model.position.x-=(bounds.min.x+bounds.max.x)/2;model.position.z-=(bounds.min.z+bounds.max.z)/2;model.position.y-=bounds.min.y;
 bounds.setFromObject(model);const roof=bounds.max.y;
 car.add(model);
