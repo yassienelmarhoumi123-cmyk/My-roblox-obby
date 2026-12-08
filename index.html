@@ -1093,5 +1093,102 @@ window.addEventListener("resize", () => {
 });
 </script>
 <a href="./police/" style="position:fixed;right:22px;top:76px;z-index:20;padding:11px 15px;border:1px solid #ffffff45;border-radius:12px;background:#102338df;color:white;text-decoration:none;font:800 11px system-ui;letter-spacing:.08em;backdrop-filter:blur(10px);box-shadow:0 8px 24px #0003">🚔 POLICE PURSUIT SPIELEN</a>
+
+<style id="gemini-chat-widget-styles">
+#gemini-chat-widget{position:fixed;right:22px;bottom:82px;z-index:1000;font-family:Inter,system-ui,sans-serif;color:#f5f7fb;user-select:text}
+#gemini-chat-toggle{border:1px solid #ffffff38;border-radius:999px;padding:13px 18px;background:#172b3deF;color:#fff;font-weight:800;letter-spacing:.02em;cursor:pointer;box-shadow:0 10px 32px #0005;backdrop-filter:blur(12px)}
+#gemini-chat-panel{display:none;position:absolute;right:0;bottom:60px;width:min(370px,calc(100vw - 28px));height:min(520px,calc(100vh - 130px));border:1px solid #ffffff30;border-radius:18px;background:#101820f5;box-shadow:0 18px 60px #0008;overflow:hidden;backdrop-filter:blur(18px);flex-direction:column}
+#gemini-chat-panel.open{display:flex}
+#gemini-chat-head{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid #ffffff1c;background:#182635}
+#gemini-chat-head strong{font-size:14px}#gemini-chat-head small{display:block;color:#aab8c6;font-size:10px;margin-top:3px}
+#gemini-chat-close{border:0;background:transparent;color:#fff;font-size:23px;cursor:pointer;padding:2px 7px}
+#gemini-chat-messages{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.gemini-chat-msg{max-width:88%;padding:10px 12px;border-radius:13px;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.gemini-chat-msg.user{align-self:flex-end;background:#245b83;color:#fff;border-bottom-right-radius:4px}
+.gemini-chat-msg.bot{align-self:flex-start;background:#26333e;color:#eef3f8;border-bottom-left-radius:4px}
+.gemini-chat-msg.notice{align-self:center;max-width:100%;background:transparent;color:#aab8c6;font-size:11px;text-align:center}
+#gemini-chat-form{display:flex;gap:8px;padding:12px;border-top:1px solid #ffffff1c}
+#gemini-chat-input{min-width:0;flex:1;border:1px solid #ffffff28;border-radius:12px;padding:11px 12px;background:#0b1118;color:#fff;font:inherit;font-size:13px;outline:none}
+#gemini-chat-input:focus{border-color:#6ba9d5}
+#gemini-chat-send{border:0;border-radius:12px;padding:0 15px;background:#347eae;color:white;font-weight:800;cursor:pointer}
+#gemini-chat-send:disabled{opacity:.5;cursor:wait}
+@media(max-width:650px){#gemini-chat-widget{right:14px;bottom:130px}#gemini-chat-panel{bottom:58px}}
+</style>
+<div id="gemini-chat-widget">
+  <section id="gemini-chat-panel" aria-label="KI-Chat">
+    <header id="gemini-chat-head"><div><strong>KI-Assistent</strong><small>Gemini · Online</small></div><button id="gemini-chat-close" type="button" aria-label="Chat schließen">×</button></header>
+    <div id="gemini-chat-messages" aria-live="polite"><div class="gemini-chat-msg bot">Hallo! Ich bin dein KI-Assistent. Was möchtest du wissen?</div></div>
+    <form id="gemini-chat-form">
+      <input id="gemini-chat-input" maxlength="4000" autocomplete="off" placeholder="Nachricht schreiben …" aria-label="Nachricht">
+      <button id="gemini-chat-send" type="submit">Senden</button>
+    </form>
+  </section>
+  <button id="gemini-chat-toggle" type="button">✦ KI-Chat</button>
+</div>
+<script id="gemini-chat-widget-script">
+(() => {
+  const WORKER_URL = "https://dark-hat-edda.yassien-elmarhoumi123.workers.dev";
+  const panel = document.getElementById("gemini-chat-panel");
+  const toggle = document.getElementById("gemini-chat-toggle");
+  const close = document.getElementById("gemini-chat-close");
+  const form = document.getElementById("gemini-chat-form");
+  const input = document.getElementById("gemini-chat-input");
+  const send = document.getElementById("gemini-chat-send");
+  const messagesEl = document.getElementById("gemini-chat-messages");
+  const history = [];
+  let busy = false;
+
+  function addMessage(text, role) {
+    const bubble = document.createElement("div");
+    bubble.className = "gemini-chat-msg " + role;
+    bubble.textContent = text;
+    messagesEl.appendChild(bubble);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+    return bubble;
+  }
+  toggle.addEventListener("click", () => {
+    panel.classList.toggle("open");
+    if (panel.classList.contains("open")) input.focus();
+  });
+  close.addEventListener("click", () => panel.classList.remove("open"));
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const text = input.value.trim();
+    if (!text || busy) return;
+    addMessage(text, "user");
+    history.push({role:"user", text});
+    input.value = "";
+    busy = true;
+    send.disabled = true;
+    send.textContent = "…";
+    const pending = addMessage("Gemini denkt nach …", "notice");
+    try {
+      const response = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({messages: history.slice(-12)})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || ("Serverfehler " + response.status));
+      if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Die KI hat keine Antwort zurückgegeben.");
+      pending.remove();
+      addMessage(data.answer, "bot");
+      history.push({role:"model", text:data.answer});
+      if (history.length > 12) history.splice(0, history.length - 12);
+    } catch (error) {
+      pending.remove();
+      addMessage("Fehler: " + (error.message || "Verbindung fehlgeschlagen") + " Bitte Worker und API-Schlüssel prüfen.", "notice");
+      history.pop();
+    } finally {
+      busy = false;
+      send.disabled = false;
+      send.textContent = "Senden";
+      input.focus();
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
