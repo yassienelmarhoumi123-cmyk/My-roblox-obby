@@ -1169,9 +1169,16 @@ window.addEventListener("resize", () => {
         headers: {"Content-Type":"application/json"},
         body: JSON.stringify({messages: history.slice(-12)})
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || ("Serverfehler " + response.status));
-      if (typeof data.answer !== "string" || !data.answer.trim()) throw new Error("Die KI hat keine Antwort zurückgegeben.");
+      const rawResponse = await response.text();
+      let data = {};
+      try { data = rawResponse ? JSON.parse(rawResponse) : {}; } catch (_) {}
+      if (!response.ok) {
+        const detail = data.error || data.message || rawResponse.slice(0, 500) || "Keine Servermeldung";
+        throw new Error("Worker HTTP " + response.status + ": " + detail);
+      }
+      if (typeof data.answer !== "string" || !data.answer.trim()) {
+        throw new Error("Worker antwortet, aber das Feld 'answer' fehlt. Antwort: " + rawResponse.slice(0, 300));
+      }
       pending.remove();
       addMessage(data.answer, "bot");
       history.push({role:"model", text:data.answer});
