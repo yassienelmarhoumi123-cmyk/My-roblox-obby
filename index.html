@@ -1,36 +1,96 @@
 <!doctype html>
 <html lang="de">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101827">
-  <title>TaskCards – Pinnwand</title>
-  <style>
-    *{box-sizing:border-box}
-    html,body{margin:0;width:100%;height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#101827;color:#f8fafc}
-    body{display:flex;flex-direction:column;min-height:100dvh}
-    header{min-height:58px;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#172337;border-bottom:1px solid #ffffff18}
-    h1{font-size:16px;margin:0;font-weight:700}
-    .open{color:#dbeafe;text-decoration:none;font-size:13px;border:1px solid #ffffff30;border-radius:9px;padding:8px 12px;white-space:nowrap}
-    .open:hover{background:#ffffff12}
-    main{flex:1;min-height:0;padding:0}
-    iframe{display:block;width:100%;height:100%;min-height:calc(100dvh - 59px);border:0;background:#fff}
-    @media(max-width:520px){header{padding:9px 12px}h1{font-size:14px}.open{font-size:12px;padding:7px 9px}}
-  </style>
-</head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827">
+<title>Französisch – Klassenarbeitstraining</title>
+<style>
+:root{--bg:#0b1220;--panel:#141f32;--panel2:#1b2a42;--line:#2b3b55;--text:#f4f7fb;--muted:#a9b8cc;--blue:#6ea8fe;--green:#42c99a;--red:#ff7c87;--gold:#ffd477}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#172b49 0,#0b1220 55%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{padding:18px max(18px,calc((100vw - 1080px)/2));border-bottom:1px solid #ffffff16;background:#0d1728cc;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.flag{font-size:30px}.brand h1{font-size:18px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+nav{display:flex;gap:8px;flex-wrap:wrap}button{font:inherit;cursor:pointer;border:0}
+.navbtn,.ghost{background:#1b2a42;color:#dce8f8;border:1px solid var(--line);border-radius:11px;padding:9px 13px}.navbtn.active{background:#244a78;border-color:#5489c8;color:white}
+main{max-width:1080px;margin:0 auto;padding:28px 18px 60px}.hero{padding:25px;border:1px solid #ffffff18;border-radius:22px;background:linear-gradient(120deg,#1b3556,#17243a 70%);margin-bottom:22px}
+.eyebrow{color:#9fc5ff;text-transform:uppercase;letter-spacing:1.4px;font-size:11px;font-weight:800}.hero h2{font-size:clamp(25px,4vw,36px);margin:8px 0}.hero p{color:#c3d1e4;max-width:720px;line-height:1.6;margin:0}
+.stats{display:flex;gap:12px;flex-wrap:wrap;margin-top:18px}.stat{background:#0d1a2c99;border:1px solid #ffffff18;border-radius:12px;padding:10px 14px;color:#dce8f8;font-size:13px}.stat b{color:white;font-size:17px;margin-right:5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}.topic{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:18px;text-align:left;color:var(--text);transition:.18s;min-height:170px}.topic:hover{transform:translateY(-2px);border-color:#6ea8fe}.topic .emoji{font-size:25px}.topic h3{margin:10px 0 6px;font-size:17px}.topic p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}.topic .count{display:inline-block;margin-top:14px;color:#a8cbff;font-size:12px;font-weight:700}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px}.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.back{color:#b9d4fa;background:transparent;padding:4px 0}.progress{height:8px;background:#26364d;border-radius:20px;overflow:hidden;margin:16px 0 22px}.progress span{height:100%;display:block;background:linear-gradient(90deg,#4d8fe8,#54d4b0);width:0;transition:.25s}
+.tag{color:#9fc5ff;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:1px}.question{font-size:clamp(20px,3vw,26px);line-height:1.35;margin:12px 0 20px}.hint{color:var(--muted);font-size:14px;margin-top:-10px;margin-bottom:18px}
+.answers{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.answer{padding:14px 15px;border-radius:12px;background:var(--panel2);border:1px solid #354761;color:#f5f8ff;text-align:left}.answer:hover{border-color:var(--blue);background:#233b5c}.answer.correct{border-color:var(--green);background:#123d36}.answer.wrong{border-color:var(--red);background:#47252f}
+input[type=text]{width:100%;max-width:520px;padding:14px 15px;background:#0c1728;border:1px solid #40536f;border-radius:12px;color:white;font:inherit;font-size:17px;outline:none}input:focus{border-color:var(--blue)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.primary{background:#397bd0;color:white;border-radius:11px;padding:12px 18px;font-weight:750}.primary:disabled{opacity:.4;cursor:not-allowed}.feedback{margin-top:16px;padding:13px 15px;border-radius:12px;line-height:1.5;display:none}.feedback.show{display:block}.feedback.good{background:#123d36;color:#b8f5df;border:1px solid #286c5d}.feedback.bad{background:#47252f;color:#ffd2d6;border:1px solid #87414c}
+.small{font-size:12px;color:var(--muted)}.result{text-align:center;padding:30px 10px}.result .score{font-size:48px;font-weight:850;color:#9fc5ff}.result h2{font-size:28px;margin:5px}.result p{color:var(--muted)}
+#board{height:calc(100vh - 90px);min-height:600px;background:white;border-radius:14px;overflow:hidden}#board iframe{width:100%;height:100%;border:0}
+.hidden{display:none!important}
+@media(max-width:600px){header{padding:14px}main{padding:18px 13px 40px}.hero{padding:20px}.panel{padding:17px}.navbtn{font-size:12px;padding:8px 10px}}
+</style></head>
 <body>
-  <header>
-    <h1>TaskCards – Meine Pinnwand</h1>
-    <a class="open" href="https://gelsenkirchen.taskcards.app/#/board/c0f7db9b-9d14-4fef-ac1a-57327166ba85/view?token=fc5e6a4c-92e4-408e-9143-79986ed79b4b" target="_blank" rel="noopener noreferrer">In neuem Tab öffnen ↗</a>
-  </header>
-  <main>
-    <iframe
-      src="https://gelsenkirchen.taskcards.app/#/board/c0f7db9b-9d14-4fef-ac1a-57327166ba85/view?token=fc5e6a4c-92e4-408e-9143-79986ed79b4b"
-      title="TaskCards-Pinnwand"
-      allow="fullscreen"
-      allowfullscreen
-      referrerpolicy="strict-origin-when-cross-origin">
-    </iframe>
-  </main>
-</body>
-</html>
+<header><div class="brand"><div class="flag">🇫🇷</div><div><h1>Französisch · Klassenarbeitstraining</h1><p>F9 OEZ · Unit 1 – Vive les échanges !</p></div></div><nav><button class="navbtn active" id="homeTab" onclick="showHome()">Lernen</button><button class="navbtn" id="boardTab" onclick="showBoard()">Meine Pinnwand</button></nav></header>
+<main>
+<section id="home">
+<div class="hero"><div class="eyebrow">Prüfungsvorbereitung</div><h2>Prêt·e pour le contrôle ?</h2><p>Trainiere genau die fünf Themen deiner Liste. Wähle einen Bereich, beantworte die Fragen und erhalte direkt eine Rückmeldung mit der richtigen Lösung.</p><div class="stats"><div class="stat"><b id="totalDone">0</b> beantwortet</div><div class="stat"><b id="totalRight">0</b> richtig</div><div class="stat"><b>5</b> Themenbereiche</div></div></div>
+<div class="grid" id="topics"></div>
+</section>
+<section id="quiz" class="hidden"><div class="panel"><div class="row"><button class="back" onclick="showHome()">← Zur Themenübersicht</button><span class="small" id="counter"></span></div><div class="progress"><span id="bar"></span></div><div class="tag" id="topicLabel"></div><div id="questionArea"></div><div id="feedback" class="feedback"></div><div class="actions"><button id="checkBtn" class="primary" onclick="checkAnswer()">Antwort prüfen</button><button id="nextBtn" class="primary hidden" onclick="nextQuestion()">Weiter →</button></div></div></section>
+<section id="boardView" class="hidden"><div class="row" style="margin-bottom:12px"><div><h2 style="margin:0">Meine TaskCards-Pinnwand</h2><p class="small">Deine bisherige Pinnwand bleibt hier erreichbar.</p></div><a class="ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://gelsenkirchen.taskcards.app/#/board/c0f7db9b-9d14-4fef-ac1a-57327166ba85/view?token=fc5e6a4c-92e4-408e-9143-79986ed79b4b">In neuem Tab öffnen ↗</a></div><div id="board"><iframe src="https://gelsenkirchen.taskcards.app/#/board/c0f7db9b-9d14-4fef-ac1a-57327166ba85/view?token=fc5e6a4c-92e4-408e-9143-79986ed79b4b" title="TaskCards-Pinnwand" allow="fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></section>
+</main>
+<script>
+const topics=[
+{title:"Der Begleiter tout",emoji:"🧩",desc:"tout, toute, tous und toutes passend zu Geschlecht und Zahl einsetzen.",questions:[
+{q:"Welche Form passt? ___ le collège",opts:["tout","toute","tous","toutes"],a:0,why:"tout le collège: maskulin Singular."},
+{q:"Welche Form passt? ___ la famille",opts:["tout","toute","tous","toutes"],a:1,why:"toute la famille: feminin Singular."},
+{q:"Ergänze: ___ mes profs",opts:["tout","toute","tous","toutes"],a:2,why:"profs ist maskulin Plural: tous mes profs."},
+{q:"Ergänze: ___ les cousines",opts:["tout","toute","tous","toutes"],a:3,why:"cousines ist feminin Plural: toutes les cousines."},
+{q:"Welche Kombination ist richtig?",opts:["tout cette maison","toute cette maison","tous cette maison","toutes cette maison"],a:1,why:"maison ist feminin Singular: toute cette maison."},
+{q:"Welche Kombination ist richtig?",opts:["tous leurs livres","toutes leurs livres","tout leurs livres","toute leurs livres"],a:0,why:"livres ist maskulin Plural: tous leurs livres."}]},
+{title:"Vergleiche mit Adjektiven",emoji:"⚖️",desc:"plus, moins, aussi sowie meilleur und pire anwenden.",questions:[
+{q:"„Paul ist größer als Léa.“ – Welche Struktur passt?",opts:["Paul est plus grand que Léa.","Paul est moins grand que Léa.","Paul est aussi grand que Léa."],a:0,why:"plus + Adjektiv + que bedeutet „mehr / -er als“."},
+{q:"„Das Buch ist weniger interessant als der Film.“",opts:["Le livre est plus intéressant que le film.","Le livre est moins intéressant que le film.","Le livre est aussi intéressant que le film."],a:1,why:"moins + Adjektiv + que = weniger ... als."},
+{q:"„Sie ist genauso nett wie ihre Schwester.“",opts:["Elle est plus gentille que sa sœur.","Elle est moins gentille que sa sœur.","Elle est aussi gentille que sa sœur."],a:2,why:"aussi + Adjektiv + que = genauso ... wie."},
+{q:"Was ist die besondere Steigerung von bon / bonne?",opts:["plus bon(e)","meilleur(e)","pire"],a:1,why:"bon / bonne wird zu meilleur / meilleure."},
+{q:"Wie heißt „schlechter“ als besondere Steigerung von mauvais(e)?",opts:["meilleur(e)","plus mauvais(e) nur","pire"],a:2,why:"Die besondere Steigerung lautet pire."},
+{q:"Welche Form passt? Marie est ___ que Paul. (gut)",opts:["meilleur","meilleure","meilleurs"],a:1,why:"Die Form richtet sich nach Marie (feminin Singular): meilleure."}]},
+{title:"Verben auf -ir",emoji:"🔤",desc:"Präsensformen und passé composé mit être oder avoir üben.",questions:[
+{q:"Je ___ (sortir) avec mes amis.",opts:["sort","sors","sortons","sortez"],a:1,why:"je sors."},
+{q:"Nous ___ (dormir) huit heures.",opts:["dormons","dormez","dorment","dors"],a:0,why:"nous dormons."},
+{q:"Ils ___ (partir) demain.",opts:["pars","partons","partent","partez"],a:2,why:"ils partent."},
+{q:"Vous ___ (venir) de France.",opts:["venez","viennent","venons","viens"],a:0,why:"vous venez."},
+{q:"Nous ___ (choisir) un film.",opts:["choisissons","choisisez","choisissent","choisissons"],a:0,why:"nous choisissons (mit -iss-)."},
+{q:"Elle ___ (finir) ses devoirs.",opts:["finis","finit","finissons","finissent"],a:1,why:"elle finit."},
+{q:"Welches Hilfsverb gehört zu sortir (im Sinn von hinausgehen)?",opts:["avoir","être"],a:1,why:"sortir bildet das passé composé hier mit être: elle est sortie."},
+{q:"Welches Hilfsverb gehört zu dormir?",opts:["avoir","être"],a:0,why:"dormir bildet das passé composé mit avoir: j’ai dormi."},
+{q:"Welche Form ist richtig? Elles ___ (partir) tôt.",opts:["ont parti","sont parties","sont parti"],a:1,why:"partir mit être; bei elles feminine Plural-Angleichung: parties."},
+{q:"Welche Form ist richtig? Nous ___ (choisir) un jeu.",opts:["sommes choisis","avons choisi","avons choisit"],a:1,why:"choisir bildet das passé composé mit avoir: avons choisi."}]},
+{title:"Objektpronomen",emoji:"🔁",desc:"Direkte le/la/les und indirekte lui/leur unterscheiden.",questions:[
+{q:"„Je regarde le film.“ – Ersetze „le film“.",opts:["Je lui regarde.","Je le regarde.","Je leur regarde."],a:1,why:"regarder hat kein à: direktes Objektpronomen le."},
+{q:"„Je téléphone à Marie.“ – Ersetze „à Marie“.",opts:["Je la téléphone.","Je lui téléphone.","Je les téléphone."],a:1,why:"à + einer Person wird durch lui ersetzt."},
+{q:"„Je donne un cadeau à mes parents.“ – Ersetze „à mes parents“.",opts:["Je leur donne un cadeau.","Je les donne un cadeau.","Je lui donne un cadeau."],a:0,why:"à + mehrere Personen wird durch leur ersetzt."},
+{q:"Welches Pronomen ersetzt „la brochure“ in „Je lis la brochure“?",opts:["le","la","lui","leur"],a:1,why:"la brochure ist feminin Singular und direktes Objekt."},
+{q:"„J’aide mes amis.“ – Welches Pronomen ersetzt „mes amis“?",opts:["leur","les","lui"],a:1,why:"aider wird ohne à verwendet: direktes Objekt les."},
+{q:"„J’écris à mon correspondant.“ – Ersetze „à mon correspondant“.",opts:["Je le écris.","Je lui écris.","Je leur écris."],a:1,why:"écrire qc à qn: à einer Person → lui."},
+{q:"Welches Verb verlangt hier à + Person?",opts:["aider quelqu’un","montrer quelque chose à quelqu’un","regarder quelqu’un"],a:1,why:"montrer qc à qn verlangt à + Person und damit lui / leur."}]},
+{title:"Austausch & Wortschatz",emoji:"🌍",desc:"Austauschprogramm, Paris und Ganges, Vor- und Nachteile sowie Bildbeschreibung.",questions:[
+{q:"Wie lange dauert das Brigitte-Sauzay-Austauschprogramm laut Lernstoff?",opts:["Un mois","Trois mois","Six mois"],a:1,why:"Un programme de trois mois."},
+{q:"Was bedeutet „le corres“?",opts:["Der Lehrer","Der Austauschpartner","Der Gastvater"],a:1,why:"Le corres ist die Kurzform von correspondant."},
+{q:"Was ist Paris?",opts:["La capitale de France","Une petite ville près de Montpellier","Un village dans les Alpes"],a:0,why:"Paris ist die Hauptstadt Frankreichs."},
+{q:"Welche Aussage passt zu Ganges?",opts:["C’est une grande capitale.","C’est une petite ville près de Montpellier.","C’est au nord de l’Allemagne."],a:1,why:"Ganges ist eine kleine Stadt in Süd-/Südostfrankreich nahe Montpellier."},
+{q:"Was bedeutet „avoir le mal du pays“?",opts:["Heimweh haben","Die Sprache verstehen","Neue Freunde finden"],a:0,why:"Avoir le mal du pays bedeutet Heimweh haben."},
+{q:"Was ist ein Vorteil eines Austauschs?",opts:["Avoir des difficultés avec la langue","Découvrir la cuisine française","Être seul et timide"],a:1,why:"Die französische Küche entdecken ist ein Vorteil."},
+{q:"Was bedeutet „faire connaissance des nouvelles personnes“?",opts:["Neue Leute kennenlernen","Die Familie vermissen","Eine lange Reise machen"],a:0,why:"Faire connaissance = kennenlernen."},
+{q:"Welche Formulierung passt zu einer Bildbeschreibung?",opts:["Sur l’image, je vois…","Hier, j’ai vu…","Demain, je vais…"],a:0,why:"Sur l’image, je vois… = Auf dem Bild sehe ich…"},
+{q:"Wie sagt man „Vielleicht“ auf Französisch?",opts:["Toujours","Peut-être","Parce que"],a:1,why:"Peut-être bedeutet vielleicht."},
+{q:"Was bedeutet „faire de l’escalade“?",opts:["Klettern","Zusammen essen","Eine Broschüre lesen"],a:0,why:"Faire de l’escalade bedeutet klettern."}]}
+];
+let active=0,index=0,answered=false,done=0,right=0,selected=null;
+const $=id=>document.getElementById(id);
+function renderTopics(){$('topics').innerHTML=topics.map((t,i)=>'<button class="topic" onclick="startTopic('+i+')"><div class="emoji">'+t.emoji+'</div><h3>'+t.title+'</h3><p>'+t.desc+'</p><span class="count">'+t.questions.length+' Aufgaben →</span></button>').join('')}
+function showHome(){$('home').classList.remove('hidden');$('quiz').classList.add('hidden');$('boardView').classList.add('hidden');$('homeTab').classList.add('active');$('boardTab').classList.remove('active')}
+function showBoard(){$('home').classList.add('hidden');$('quiz').classList.add('hidden');$('boardView').classList.remove('hidden');$('homeTab').classList.remove('active');$('boardTab').classList.add('active')}
+function startTopic(i){active=i;index=0;done=0;right=0;showQuiz();renderQuestion()}
+function showQuiz(){$('home').classList.add('hidden');$('quiz').classList.remove('hidden');$('boardView').classList.add('hidden');$('homeTab').classList.add('active');$('boardTab').classList.remove('active')}
+function renderQuestion(){const t=topics[active],q=t.questions[index];answered=false;selected=null;$('topicLabel').textContent=t.emoji+' '+t.title;$('counter').textContent='Aufgabe '+(index+1)+' von '+t.questions.length;$('bar').style.width=(index/t.questions.length*100)+'%';$('feedback').className='feedback';$('feedback').textContent='';$('nextBtn').classList.add('hidden');$('checkBtn').classList.remove('hidden');$('checkBtn').disabled=true;$('questionArea').innerHTML='<div class="question">'+q.q+'</div><div class="answers">'+q.opts.map((o,j)=>'<button class="answer" data-index="'+j+'" onclick="choose('+j+')">'+o+'</button>').join('')+'</div>'}
+function choose(j){if(answered)return;selected=j;document.querySelectorAll('.answer').forEach((b,i)=>{b.style.outline=i===j?'2px solid #6ea8fe':'none'});$('checkBtn').disabled=false}
+function checkAnswer(){if(answered||selected===null)return;answered=true;const q=topics[active].questions[index],ok=selected===q.a;done++;if(ok)right++;document.querySelectorAll('.answer').forEach((b,i)=>{b.disabled=true;if(i===q.a)b.classList.add('correct');else if(i===selected)b.classList.add('wrong')});$('feedback').textContent=(ok?'Richtig! ✓ ':'Noch nicht ganz. ') + q.why;$('feedback').className='feedback show '+(ok?'good':'bad');$('checkBtn').classList.add('hidden');$('nextBtn').classList.remove('hidden');$('bar').style.width=((index+1)/topics[active].questions.length*100)+'%';$('totalDone').textContent=Number($('totalDone').textContent)+1;$('totalRight').textContent=Number($('totalRight').textContent)+(ok?1:0)}
+function nextQuestion(){index++;if(index>=topics[active].questions.length){const pct=Math.round(right/topics[active].questions.length*100);$('questionArea').innerHTML='<div class="result"><div class="score">'+right+'/'+topics[active].questions.length+'</div><h2>Gut gemacht!</h2><p>Du hast '+pct+' % richtig beantwortet.</p><p class="small">Du kannst den Themenbereich erneut üben oder einen anderen auswählen.</p><button class="primary" onclick="startTopic('+active+')">Nochmal üben</button> <button class="ghost" onclick="showHome()">Alle Themen</button></div>';$('counter').textContent='Thema abgeschlossen';$('bar').style.width='100%';$('feedback').className='feedback';$('checkBtn').classList.add('hidden');$('nextBtn').classList.add('hidden');return}renderQuestion()}
+renderTopics();
+</script></body></html>
