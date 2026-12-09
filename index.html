@@ -62,20 +62,33 @@ input[type=text]{width:100%;max-width:520px;padding:14px 15px;background:#fff;bo
 .photo-section{display:none!important}
 @media(max-width:760px){.hero{display:flex;flex-direction:column;align-items:stretch;gap:22px}.hero-copy{max-width:100%}.hero-gallery{width:100%;flex:none;height:245px}}
 @media(max-width:480px){.hero-gallery{height:205px;gap:6px}.hero-photo{border-radius:9px}.hero-photo span{font-size:9px;left:7px;bottom:7px}}
+
+/* Ein einziges großes, animiertes Paris-Foto */
+.hero{min-height:390px;gap:32px;justify-content:space-between;background:linear-gradient(115deg,#18385d 0%,#244f7b 58%,#356b9b 100%)!important}
+.hero-copy{flex:1 1 48%;max-width:530px}
+.hero-visual{position:relative;flex:1 1 48%;height:300px;min-width:0;border-radius:22px;overflow:hidden;border:1px solid #ffffff55;box-shadow:0 20px 45px #06182d70;isolation:isolate;animation:visualFloat 6s ease-in-out infinite}
+.hero-visual img{width:100%;height:100%;object-fit:cover;object-position:center 42%;display:block;animation:parisZoom 18s ease-in-out infinite alternate;filter:brightness(1.13) saturate(1.12)}
+.hero-visual:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#07182bd9);z-index:1;pointer-events:none}
+.visual-caption{position:absolute;z-index:2;left:22px;bottom:20px;color:white;display:flex;flex-direction:column;gap:4px;text-shadow:0 2px 12px #000b}
+.visual-caption span{font-size:10px;letter-spacing:3px;color:#ffe0a0;font-weight:900}
+.visual-caption strong{font:500 27px Georgia,serif}
+.visual-glow{position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 35%,#ffffff18 50%,transparent 65%);transform:translateX(-120%);animation:shine 7s ease-in-out infinite}
+.photo-section,.photo-grid,.photo-card{display:none!important}
+@keyframes parisZoom{from{transform:scale(1)}to{transform:scale(1.12)}}
+@keyframes visualFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes shine{0%,55%{transform:translateX(-120%)}80%,100%{transform:translateX(120%)}}
+@media(max-width:760px){.hero{flex-direction:column;align-items:stretch;gap:22px}.hero-copy{max-width:100%}.hero-visual{flex:none;width:100%;height:235px}}
+@media(max-width:480px){.hero-visual{height:205px;border-radius:16px}.visual-caption{left:15px;bottom:14px}.visual-caption strong{font-size:23px}}
+@media(prefers-reduced-motion:reduce){.hero-visual,.hero-visual img,.visual-glow{animation:none!important}}
 </style></head>
 <body>
 <header><div class="brand"><div class="flag" aria-label="Französische Flagge"></div><div><h1>Französisch · Klassenarbeitstraining</h1><p>F9 OEZ · Unit 1 – Vive les échanges !</p></div></div><nav><button class="navbtn active" id="homeTab" onclick="showHome()">Lernen</button><button class="navbtn" id="boardTab" onclick="showBoard()">Meine Pinnwand</button></nav></header>
 <main>
 <section id="home">
 <div class="hero">
-<div class="hero-copy"><div class="eyebrow">Ton espace pour apprendre le français</div><h2>Bienvenue<br>en <em>France.</em></h2><p>Entdecke Frankreich mit schönen Bildern von Paris, berühmten Sehenswürdigkeiten und französischem Essen – und trainiere nebenbei für „Vive les échanges !“.</p><div class="stats"><div class="stat"><b id="totalDone">0</b> beantwortet</div><div class="stat"><b id="totalRight">0</b> richtig</div><div class="stat"><b>5</b> Themenbereiche</div></div></div>
-<div class="hero-gallery" aria-label="Bilder aus Frankreich">
-<div class="hero-photo hero-photo-main"><img src="https://images.unsplash.com/photo-1755227521550-c0e4b9ea415e?fm=jpg&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDE0fHx8ZW58MHx8fHx8&ixlib=rb-4.1.0&q=60&w=3000" alt="Eiffelturm in Paris"><span>La tour Eiffel</span></div>
-<div class="hero-photo"><img src="https://img1.advisor.travel/fs1600x1200px-Louvre_Pyramid_30.jpg" alt="Louvre in Paris"><span>Le Louvre</span></div>
-<div class="hero-photo"><img src="https://www.elfinanciero.com.mx/resizer/v2/DHEYZFR2DVF4VBANFRND2FYZEM.jpg?auth=82808ddbdcbf1ef1f1c86a3a446a96952093b17643d88dd6238a49d685ecc681" alt="Französische Küche"><span>La cuisine</span></div>
-<div class="hero-photo"><img src="https://assets.cdn.filesafe.space/pwnk0qqttFbVBUcr7bDu/media/67f8fe56b95d200d0aa4041a.jpeg" alt="Croissants und Macarons"><span>Les pâtisseries</span></div>
-<div class="hero-photo"><img src="https://icafedeparis.com/wp-content/uploads/2023/01/Bella-Paris-Crepe-1536x1024.jpg" alt="Französische Crêpe"><span>Une crêpe</span></div>
-</div></div>
+<div class="hero-copy"><div class="eyebrow">Ton espace pour apprendre le français</div><h2>Bienvenue<br>en <em>France.</em></h2><p>Entdecke Frankreich und trainiere spielerisch für „Vive les échanges !“.</p><div class="stats"><div class="stat"><b id="totalDone">0</b> beantwortet</div><div class="stat"><b id="totalRight">0</b> richtig</div><div class="stat"><b>5</b> Themenbereiche</div></div></div>
+<div class="hero-visual"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Eiffel_Tower_at_night%2C_Paris.jpg/960px-Eiffel_Tower_at_night%2C_Paris.jpg" alt="Der beleuchtete Eiffelturm bei Nacht in Paris"><div class="visual-caption"><span>PARIS</span><strong>La ville lumière</strong></div><div class="visual-glow"></div></div>
+</div>
 <div class="section-head"><div><h2>Choisis ton thème</h2><p>Wähle ein Thema und starte dein Training.</p></div><span class="small">🇫🇷 F9 OEZ · UNITÉ 1</span></div>
 <div class="grid" id="topics"></div>
 </section>
