@@ -82,7 +82,7 @@ input[type=text]{width:100%;max-width:520px;padding:14px 15px;background:#fff;bo
 @media(prefers-reduced-motion:reduce){.hero-visual,.hero-visual img,.visual-glow{animation:none!important}}
 </style></head>
 <body>
-<header><div class="brand"><div class="flag" aria-label="Französische Flagge"></div><div><h1>Französisch · Klassenarbeitstraining</h1><p>F9 OEZ · Unit 1 – Vive les échanges !</p></div></div><nav><button class="navbtn active" id="homeTab" onclick="showHome()">Lernen</button><button class="navbtn" id="boardTab" onclick="showBoard()">Meine Pinnwand</button></nav></header>
+<header><div class="brand"><div class="flag" aria-label="Französische Flagge"></div><div><h1>Französisch · Klassenarbeitstraining</h1><p>F9 OEZ · Unit 1 – Vive les échanges !</p></div></div><nav><button class="navbtn active" id="homeTab" onclick="showHome()">Lernen</button><button class="navbtn" id="boardTab" onclick="showBoard()">Meine Pinnwand</button><button class="navbtn" id="iservTab" onclick="showIServ()">IServ</button></nav></header>
 <main>
 <section id="home">
 <div class="hero">
@@ -94,6 +94,18 @@ input[type=text]{width:100%;max-width:520px;padding:14px 15px;background:#fff;bo
 </section>
 <section id="quiz" class="hidden"><div class="panel"><div class="row"><button class="back" onclick="showHome()">← Zur Themenübersicht</button><span class="small" id="counter"></span></div><div class="progress"><span id="bar"></span></div><div class="tag" id="topicLabel"></div><div id="questionArea"></div><div id="feedback" class="feedback"></div><div class="actions"><button id="checkBtn" class="primary" onclick="checkAnswer()">Antwort prüfen</button><button id="nextBtn" class="primary hidden" onclick="nextQuestion()">Weiter →</button></div></div></section>
 <section id="boardView" class="hidden"><div class="row" style="margin-bottom:12px"><div><h2 style="margin:0">Meine TaskCards-Pinnwand</h2><p class="small">Deine bisherige Pinnwand bleibt hier erreichbar.</p></div><a class="ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://gelsenkirchen.taskcards.app/#/board/c0f7db9b-9d14-4fef-ac1a-57327166ba85/view?token=fc5e6a4c-92e4-408e-9143-79986ed79b4b">In neuem Tab öffnen ↗</a></div><div id="board"><iframe src="https://gelsenkirchen.taskcards.app/#/board/c0f7db9b-9d14-4fef-ac1a-57327166ba85/view?token=fc5e6a4c-92e4-408e-9143-79986ed79b4b" title="TaskCards-Pinnwand" allow="fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></section>
+<section id="iservView" class="hidden">
+<div class="row" style="margin-bottom:12px">
+<div><h2 style="margin:0">IServ · Leibniz-Gymnasium</h2><p class="small">Der Schulserver wird hier direkt eingeblendet, sofern IServ externe Einbettung erlaubt.</p></div>
+<a class="ghost" style="text-decoration:none" target="_blank" rel="noopener" href="https://gym-leibniz-ge.de/iserv/">IServ in neuem Tab öffnen ↗</a>
+</div>
+<div class="panel" style="padding:12px">
+<div style="height:calc(100vh - 220px);min-height:560px;border-radius:14px;overflow:hidden;background:#f3f5f8">
+<iframe src="https://gym-leibniz-ge.de/iserv/" title="IServ Leibniz-Gymnasium Gelsenkirchen" style="width:100%;height:100%;border:0" allow="clipboard-read; clipboard-write" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+</div>
+<p class="small" style="margin:12px 4px 2px">Falls IServ eine leere Seite oder eine Fehlermeldung zeigt, blockiert der Schulserver möglicherweise die Einbettung. Dann bitte den Button „IServ in neuem Tab öffnen“ verwenden.</p>
+</div>
+</section>
 </main>
 <script>
 const topics=[
@@ -145,10 +157,11 @@ const topics=[
 let active=0,index=0,answered=false,done=0,right=0,selected=null;
 const $=id=>document.getElementById(id);
 function renderTopics(){$('topics').innerHTML=topics.map((t,i)=>'<button class="topic" onclick="startTopic('+i+')"><div class="emoji">'+t.emoji+'</div><h3>'+t.title+'</h3><p>'+t.desc+'</p><span class="count">'+t.questions.length+' Aufgaben →</span></button>').join('')}
-function showHome(){$('home').classList.remove('hidden');$('quiz').classList.add('hidden');$('boardView').classList.add('hidden');$('homeTab').classList.add('active');$('boardTab').classList.remove('active')}
-function showBoard(){$('home').classList.add('hidden');$('quiz').classList.add('hidden');$('boardView').classList.remove('hidden');$('homeTab').classList.remove('active');$('boardTab').classList.add('active')}
+function showHome(){$('home').classList.remove('hidden');$('quiz').classList.add('hidden');$('boardView').classList.add('hidden');$('iservView').classList.add('hidden');$('homeTab').classList.add('active');$('boardTab').classList.remove('active');$('iservTab').classList.remove('active')}
+function showBoard(){$('home').classList.add('hidden');$('quiz').classList.add('hidden');$('boardView').classList.remove('hidden');$('iservView').classList.add('hidden');$('homeTab').classList.remove('active');$('boardTab').classList.add('active');$('iservTab').classList.remove('active')}
+function showIServ(){$('home').classList.add('hidden');$('quiz').classList.add('hidden');$('boardView').classList.add('hidden');$('iservView').classList.remove('hidden');$('homeTab').classList.remove('active');$('boardTab').classList.remove('active');$('iservTab').classList.add('active')}
 function startTopic(i){active=i;index=0;done=0;right=0;showQuiz();renderQuestion()}
-function showQuiz(){$('home').classList.add('hidden');$('quiz').classList.remove('hidden');$('boardView').classList.add('hidden');$('homeTab').classList.add('active');$('boardTab').classList.remove('active')}
+function showQuiz(){$('home').classList.add('hidden');$('quiz').classList.remove('hidden');$('boardView').classList.add('hidden');$('iservView').classList.add('hidden');$('homeTab').classList.add('active');$('boardTab').classList.remove('active');$('iservTab').classList.remove('active')}
 function renderQuestion(){const t=topics[active],q=t.questions[index];answered=false;selected=null;$('topicLabel').textContent=t.emoji+' '+t.title;$('counter').textContent='Aufgabe '+(index+1)+' von '+t.questions.length;$('bar').style.width=(index/t.questions.length*100)+'%';$('feedback').className='feedback';$('feedback').textContent='';$('nextBtn').classList.add('hidden');$('checkBtn').classList.remove('hidden');$('checkBtn').disabled=true;$('questionArea').innerHTML='<div class="question">'+q.q+'</div><div class="answers">'+q.opts.map((o,j)=>'<button class="answer" data-index="'+j+'" onclick="choose('+j+')">'+o+'</button>').join('')+'</div>'}
 function choose(j){if(answered)return;selected=j;document.querySelectorAll('.answer').forEach((b,i)=>{b.style.outline=i===j?'2px solid #6ea8fe':'none'});$('checkBtn').disabled=false}
 function checkAnswer(){if(answered||selected===null)return;const q=topics[active].questions[index];const ok=selected===q.a;answered=true;done++;if(ok)right++;document.querySelectorAll('.answer').forEach((b,i)=>{b.disabled=true;if(i===q.a)b.classList.add('correct');else if(i===selected)b.classList.add('wrong')});$('feedback').textContent=(ok?'Richtig! ✓ ':'Noch nicht ganz. ') + q.why;$('feedback').className='feedback show '+(ok?'good':'bad');$('checkBtn').classList.add('hidden');$('nextBtn').classList.remove('hidden');$('bar').style.width=((index+1)/topics[active].questions.length*100)+'%';$('totalDone').textContent=Number($('totalDone').textContent)+1;$('totalRight').textContent=Number($('totalRight').textContent)+(ok?1:0)}
