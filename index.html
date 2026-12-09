@@ -48,21 +48,34 @@ input[type=text]{width:100%;max-width:520px;padding:14px 15px;background:#fff;bo
 .photo-credit{font-size:10px;color:#7a8795;margin:9px 3px 0}
 @media(max-width:760px){.photo-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:135px}.photo-card:first-child{grid-row:span 2;grid-column:span 2}.photo-card:nth-child(5){grid-column:span 2}}
 @media(max-width:480px){.photo-grid{grid-auto-rows:118px;gap:8px}.photo-caption{left:10px;bottom:10px;font-size:12px}.photo-caption small{font-size:9px}.hero{background-position:54% center}}
+
+/* Ein gemeinsamer Frankreich-Kasten: Bilder sind reine Dekoration, keine Links */
+.hero{background:linear-gradient(115deg,#18385d 0%,#244f7b 58%,#356b9b 100%)!important;min-height:410px;gap:28px;justify-content:space-between}
+.hero-copy{flex:1 1 43%;max-width:520px}
+.hero-gallery{flex:1 1 52%;min-width:0;height:310px;display:grid;grid-template-columns:1.35fr 1fr 1fr;grid-template-rows:1fr 1fr;gap:9px;animation:rise .8s both}
+.hero-photo{position:relative;min-width:0;min-height:0;border-radius:13px;overflow:hidden;background:#d7e0e9;box-shadow:0 7px 20px #071a2c55}
+.hero-photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .55s ease}
+.hero-photo:hover img{transform:scale(1.06)}
+.hero-photo:after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(transparent,#071a2cba)}
+.hero-photo span{position:absolute;z-index:1;left:10px;bottom:9px;color:white;font-size:11px;font-weight:800;text-shadow:0 2px 6px #0008}
+.hero-photo-main{grid-row:span 2}
+.photo-section{display:none!important}
+@media(max-width:760px){.hero{display:flex;flex-direction:column;align-items:stretch;gap:22px}.hero-copy{max-width:100%}.hero-gallery{width:100%;flex:none;height:245px}}
+@media(max-width:480px){.hero-gallery{height:205px;gap:6px}.hero-photo{border-radius:9px}.hero-photo span{font-size:9px;left:7px;bottom:7px}}
 </style></head>
 <body>
 <header><div class="brand"><div class="flag" aria-label="Französische Flagge"></div><div><h1>Französisch · Klassenarbeitstraining</h1><p>F9 OEZ · Unit 1 – Vive les échanges !</p></div></div><nav><button class="navbtn active" id="homeTab" onclick="showHome()">Lernen</button><button class="navbtn" id="boardTab" onclick="showBoard()">Meine Pinnwand</button></nav></header>
 <main>
 <section id="home">
-<div class="hero"><div class="hero-copy"><div class="eyebrow">Ton espace pour apprendre le français</div><h2>Bienvenue<br>en <em>France.</em></h2><p>Entdecke Frankreich mit echten Fotos von Paris und französischem Essen – und trainiere nebenbei für „Vive les échanges !“.</p><div class="stats"><div class="stat"><b id="totalDone">0</b> beantwortet</div><div class="stat"><b id="totalRight">0</b> richtig</div><div class="stat"><b>5</b> Themenbereiche</div></div></div></div>
-<div class="photo-section"><div class="photo-title"><div><h2>Un petit voyage en France</h2><p>Berühmte Orte und typische Spezialitäten entdecken.</p></div><span class="small">PARIS · CULTURE · CUISINE</span></div>
-<div class="photo-grid">
-<a class="photo-card" href="https://unsplash.com/fr/photos/la-tour-eiffel-se-dresse-sur-un-ciel-bleu-clair-qx2GcR2nIdU" target="_blank" rel="noopener"><img src="https://images.unsplash.com/photo-1755227521550-c0e4b9ea415e?fm=jpg&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDE0fHx8ZW58MHx8fHx8&ixlib=rb-4.1.0&q=60&w=3000" alt="Eiffelturm in Paris bei blauem Himmel"><span class="photo-caption"><small>Monument</small>La tour Eiffel</span></a>
-<a class="photo-card" href="https://en.advisor.travel/poi/Louvre-Pyramid-128" target="_blank" rel="noopener"><img src="https://img1.advisor.travel/fs1600x1200px-Louvre_Pyramid_30.jpg" alt="Glaspyramide des Louvre in Paris"><span class="photo-caption"><small>Musée</small>Le Louvre</span></a>
-<a class="photo-card" href="https://www.gettyimages.com/" target="_blank" rel="noopener"><img src="https://www.elfinanciero.com.mx/resizer/v2/DHEYZFR2DVF4VBANFRND2FYZEM.jpg?auth=82808ddbdcbf1ef1f1c86a3a446a96952093b17643d88dd6238a49d685ecc681" alt="Typische französische Speisen auf einem Tisch"><span class="photo-caption"><small>Gastronomie</small>La cuisine française</span></a>
-<a class="photo-card" href="https://boulangerie-patisserie-traiteur-gallieni.fr/Patisserie-Auxerre" target="_blank" rel="noopener"><img src="https://assets.cdn.filesafe.space/pwnk0qqttFbVBUcr7bDu/media/67f8fe56b95d200d0aa4041a.jpeg" alt="Französische Croissants und Macarons"><span class="photo-caption"><small>Pâtisserie</small>Les croissants & macarons</span></a>
-<a class="photo-card" href="https://icafedeparis.com/" target="_blank" rel="noopener"><img src="https://icafedeparis.com/wp-content/uploads/2023/01/Bella-Paris-Crepe-1536x1024.jpg" alt="Französische Crêpe mit Erdbeeren und Schokolade"><span class="photo-caption"><small>Spécialité</small>Une crêpe</span></a>
-<a class="photo-card" href="https://www.reliancegeneral.co.in/insurance/knowledge-center/insurance-reads/places-to-visit-in-france.aspx" target="_blank" rel="noopener"><img src="https://www.reliancegeneral.co.in/SiteAssets/RgiclAssets/images/blogs-images/places-to-visit-in-france.webp" alt="Collage mit berühmten Sehenswürdigkeiten in Frankreich"><span class="photo-caption"><small>À découvrir</small>Les beaux paysages</span></a>
-</div><p class="photo-credit">Fotos: Unsplash, Advisor Travel, El Financiero, Gallieni, iCafe de Paris und Reliance General. Bilder öffnen ihre Quellseiten beim Anklicken.</p></div>
+<div class="hero">
+<div class="hero-copy"><div class="eyebrow">Ton espace pour apprendre le français</div><h2>Bienvenue<br>en <em>France.</em></h2><p>Entdecke Frankreich mit schönen Bildern von Paris, berühmten Sehenswürdigkeiten und französischem Essen – und trainiere nebenbei für „Vive les échanges !“.</p><div class="stats"><div class="stat"><b id="totalDone">0</b> beantwortet</div><div class="stat"><b id="totalRight">0</b> richtig</div><div class="stat"><b>5</b> Themenbereiche</div></div></div>
+<div class="hero-gallery" aria-label="Bilder aus Frankreich">
+<div class="hero-photo hero-photo-main"><img src="https://images.unsplash.com/photo-1755227521550-c0e4b9ea415e?fm=jpg&ixid=M3wxMjA3fDB8MHxwaG90by1yZWxhdGVkfDE0fHx8ZW58MHx8fHx8&ixlib=rb-4.1.0&q=60&w=3000" alt="Eiffelturm in Paris"><span>La tour Eiffel</span></div>
+<div class="hero-photo"><img src="https://img1.advisor.travel/fs1600x1200px-Louvre_Pyramid_30.jpg" alt="Louvre in Paris"><span>Le Louvre</span></div>
+<div class="hero-photo"><img src="https://www.elfinanciero.com.mx/resizer/v2/DHEYZFR2DVF4VBANFRND2FYZEM.jpg?auth=82808ddbdcbf1ef1f1c86a3a446a96952093b17643d88dd6238a49d685ecc681" alt="Französische Küche"><span>La cuisine</span></div>
+<div class="hero-photo"><img src="https://assets.cdn.filesafe.space/pwnk0qqttFbVBUcr7bDu/media/67f8fe56b95d200d0aa4041a.jpeg" alt="Croissants und Macarons"><span>Les pâtisseries</span></div>
+<div class="hero-photo"><img src="https://icafedeparis.com/wp-content/uploads/2023/01/Bella-Paris-Crepe-1536x1024.jpg" alt="Französische Crêpe"><span>Une crêpe</span></div>
+</div></div>
 <div class="section-head"><div><h2>Choisis ton thème</h2><p>Wähle ein Thema und starte dein Training.</p></div><span class="small">🇫🇷 F9 OEZ · UNITÉ 1</span></div>
 <div class="grid" id="topics"></div>
 </section>
