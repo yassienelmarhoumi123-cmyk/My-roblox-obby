@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ebu Airlines – Flight Simulator</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#82b5df;color:#fff;font-family:Arial,sans-serif}
+canvas{display:block;width:100%;height:100%}
+#start{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(120deg,#061522dd,#0a2b40aa);z-index:5}
+.panel{width:min(92vw,480px);padding:30px;background:#071522ed;border:1px solid #dcb35b88;box-shadow:0 20px 70px #0008;text-align:center}
+.brand{font-size:13px;letter-spacing:4px;color:#e5b85c;font-weight:bold}.panel h1{font-size:clamp(38px,8vw,60px);line-height:.9;margin:18px 0 12px}.panel p{font-size:13px;color:#bfd0dc;line-height:1.7}
+#go{border:0;background:#e5b85c;color:#071522;padding:15px 28px;font-weight:bold;letter-spacing:2px;margin-top:12px;cursor:pointer}
+#hud{position:fixed;top:12px;left:12px;padding:12px 15px;background:#071522cc;border:1px solid #ffffff44;font:12px/1.7 monospace;min-width:170px}
+#help{position:fixed;right:12px;top:12px;padding:12px 15px;background:#071522cc;border:1px solid #ffffff44;font-size:11px;line-height:1.7;max-width:230px}
+#msg{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);padding:10px 16px;background:#071522cc;border:1px solid #ffffff44;font-size:12px;text-align:center;max-width:90vw}
+#restart{position:fixed;bottom:15px;right:12px;background:#e5b85c;color:#071522;border:0;padding:10px 14px;font-weight:bold;cursor:pointer}
+@media(max-width:650px){#help{top:auto;bottom:70px;right:8px;font-size:10px;max-width:170px}#hud{font-size:10px;top:8px;left:8px}#msg{bottom:8px;left:8px;transform:none;font-size:10px;max-width:calc(100vw - 200px)}}
+</style>
+</head>
+<body>
+<div id="start"><div class="panel"><div class="brand">EBU AIRLINES · FLIGHT OPERATIONS</div><h1>READY FOR<br>TAKEOFF?</h1><p>Starte auf der Startbahn, gib Schub und hebe ab. Fliege über die Landschaft und versuche, wieder sicher auf der Landebahn aufzusetzen.</p><p><b>W / Leertaste</b> Schub · <b>↑ ↓</b> Steigen/Sinken · <b>← →</b> Rollen · <b>A / D</b> Seitenruder · <b>R</b> Neustart</p><button id="go">FLUG STARTEN ✈</button></div></div>
+<div id="hud">GESCHWINDIGKEIT: 0 km/h<br>HÖHE: 0 m<br>SCHUB: 0 %<br>KURS: 000°</div>
+<div id="help"><b>STEUERUNG</b><br>W / LEERTASTE – Schub erhöhen<br>S – Schub verringern<br>↑ / ↓ – Nase hoch / runter<br>← / → – Rollen / Kurven<br>A / D – Seitenruder<br>R – Neustart</div>
+<div id="msg">Bereit zum Start – drücke „FLUG STARTEN“.</div><button id="restart">NEUSTART ↻</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(()=>{
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x86b9e4);scene.fog=new THREE.Fog(0x86b9e4,900,5200);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,10000);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9edff,0x61714c,1.5));const sun=new THREE.DirectionalLight(0xffffff,1.2);sun.position.set(-400,800,300);sun.castShadow=true;scene.add(sun);
+const mat=(c,rough=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:rough});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(12000,12000),mat(0x56834b));ground.rotation.x=-Math.PI/2;ground.position.y=-4;ground.receiveShadow=true;scene.add(ground);
+const runway=new THREE.Mesh(new THREE.BoxGeometry(100,1,1600),mat(0x343b43));runway.position.set(0,-2.8,-250);scene.add(runway);
+const lineMat=mat(0xf4f1dc);for(let z=-980;z<480;z+=110){const stripe=new THREE.Mesh(new THREE.BoxGeometry(3,.25,48),lineMat);stripe.position.set(0,-2.15,z);scene.add(stripe)}
+for(const x of [-48,48]){const edge=new THREE.Mesh(new THREE.BoxGeometry(2,.3,1600),lineMat);edge.position.set(x,-2.1,-250);scene.add(edge)}
+// Airport buildings
+for(let i=0;i<7;i++){const b=new THREE.Mesh(new THREE.BoxGeometry(75,18+Math.random()*22,55),mat(i%2?0xb9c6c9:0x879ca5));b.position.set(210+i*85,7,-500-i*65);scene.add(b)}
+// Mountains and scattered clouds
+for(let i=0;i<55;i++){const h=100+Math.random()*260;const m=new THREE.Mesh(new THREE.ConeGeometry(100+Math.random()*130,h,5),mat(i%2?0x78918b:0x637c78));m.position.set((Math.random()-.5)*7000,h/2-4,-1800-Math.random()*5000);scene.add(m)}
+const cloudMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});for(let i=0;i<65;i++){const g=new THREE.Group();for(let j=0;j<5;j++){const s=new THREE.Mesh(new THREE.SphereGeometry(28+Math.random()*30,10,8),cloudMat);s.position.set(j*38,Math.random()*15,Math.random()*25);g.add(s)}g.position.set((Math.random()-.5)*5000,180+Math.random()*650,-500-Math.random()*5000);scene.add(g)}
+// Plane
+const plane=new THREE.Group();scene.add(plane);
+const fus=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,28,16),mat(0xe9edf0));fus.rotation.x=Math.PI/2;fus.castShadow=true;plane.add(fus);
+const nose=new THREE.Mesh(new THREE.ConeGeometry(2.4,9,16),mat(0xdce7ed));nose.rotation.x=-Math.PI/2;nose.position.z=-18.5;plane.add(nose);
+const tail=new THREE.Mesh(new THREE.ConeGeometry(2.4,6,12),mat(0xe5b85c));tail.rotation.x=Math.PI/2;tail.position.z=16;plane.add(tail);
+const wing=new THREE.Mesh(new THREE.BoxGeometry(62,.8,8),mat(0xdce5eb));plane.add(wing);wing.position.y=-.3;
+const tailWing=new THREE.Mesh(new THREE.BoxGeometry(20,.5,4),mat(0xdce5eb));tailWing.position.set(0,2,13);plane.add(tailWing);
+const fin=new THREE.Mesh(new THREE.BoxGeometry(.8,8,7),mat(0xe5b85c));fin.position.set(0,4,14);plane.add(fin);
+for(const x of [-17,17]){const eng=new THREE.Mesh(new THREE.CylinderGeometry(2,2,7,16),mat(0x647987));eng.rotation.x=Math.PI/2;eng.position.set(x,-2,-1);plane.add(eng)}
+plane.position.set(0,1,390);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();if(e.key.toLowerCase()==='r')reset()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let started=false,throttle=0,speed=0,alt=0,pitch=0,roll=0,yaw=0,heading=0,vertical=0,dist=0,last=performance.now(),landed=false,crashed=false;
+function reset(){plane.position.set(0,1,390);plane.rotation.set(0,0,0);throttle=0;speed=0;alt=0;pitch=0;roll=0;yaw=0;heading=0;vertical=0;dist=0;landed=false;crashed=false;document.getElementById('msg').textContent='Startbahn voraus – Schub geben und bei genügend Geschwindigkeit sanft steigen.'}
+function start(){started=true;document.getElementById('start').style.display='none';reset()}
+document.getElementById('go').onclick=start;document.getElementById('restart').onclick=reset;
+function animate(now){requestAnimationFrame(animate);const dt=Math.min(.04,(now-last)/1000);last=now;
+if(started&&!landed&&!crashed){
+if(keys['w']||keys[' '])throttle=Math.min(1,throttle+dt*.32);if(keys['s'])throttle=Math.max(0,throttle-dt*.42);
+speed+=((throttle*245)-speed)*dt*.12;if(speed<0)speed=0;
+const control=Math.min(1,speed/90);pitch+=( ((keys['arrowup']?1:0)-(keys['arrowdown']?1:0))*0.75*control-pitch)*dt*1.6;
+roll+=(((keys['arrowleft']?1:0)-(keys['arrowright']?1:0))*.95*control-roll)*dt*1.8;
+yaw+=(((keys['a']?1:0)-(keys['d']?1:0))*.35*control-yaw)*dt*1.8;
+heading+=(roll*.5+yaw*.45)*dt;vertical+=(speed>78?pitch*speed*.045:0)*dt;vertical-=Math.max(0,alt)*.0015*dt;vertical=Math.max(-28,Math.min(32,vertical));
+alt+=vertical*dt;alt=Math.max(0,alt);
+const forward=speed*dt*.8;dist+=forward;plane.position.x-=Math.sin(heading)*forward;plane.position.z-=Math.cos(heading)*forward;plane.position.y=alt+1;
+plane.rotation.z=-roll*.55;plane.rotation.x=pitch;plane.rotation.y=heading+yaw*.25;
+if(speed>80&&alt===0&&pitch>.08){alt=1;vertical=4}
+if(alt<.2&&dist>1500&&speed>25){if(Math.abs(plane.position.x)<60&&plane.position.z<-900&&speed<145){landed=true;document.getElementById('msg').textContent='Perfekt gelandet! Mission erfüllt – drücke R für einen neuen Flug.'}else if(speed>95){crashed=true;document.getElementById('msg').textContent='Du bist außerhalb der Landebahn aufgesetzt. Drücke R für einen neuen Versuch.'}}
+if(alt>1800){document.getElementById('msg').textContent='Du bist hoch oben – bringe das Flugzeug für die Landung wieder herunter.'}
+}
+const target=new THREE.Vector3(plane.position.x+Math.sin(heading)*8,plane.position.y+7,plane.position.z+Math.cos(heading)*30);
+camera.position.lerp(new THREE.Vector3(plane.position.x-Math.sin(heading)*75,plane.position.y+32,plane.position.z+Math.cos(heading)*150),.06);camera.lookAt(target);
+document.getElementById('hud').innerHTML='GESCHWINDIGKEIT: '+Math.round(speed*1.4)+' km/h<br>HÖHE: '+Math.round(alt)+' m<br>SCHUB: '+Math.round(throttle*100)+' %<br>KURS: '+String((Math.round(heading*57.3)+360)%360).padStart(3,'0')+'°';
+renderer.render(scene,camera)}
+requestAnimationFrame(animate);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+})();
+</script>
+</body></html>
