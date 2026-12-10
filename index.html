@@ -651,4 +651,142 @@ function loop(now){
 }
 selectPlane(0);tod=1;setTod(1);requestAnimationFrame(loop);playIntro();
 addEventListener('resize',()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
-</script></body></html>
+</script>
+<style id="ebu-mp-style">
+#ebu-mp{position:fixed;z-index:10020;top:14px;right:14px;width:min(330px,calc(100vw - 28px));color:#eef6ff;background:linear-gradient(145deg,rgba(8,24,43,.96),rgba(14,48,70,.94));border:1px solid rgba(110,190,230,.55);border-radius:15px;box-shadow:0 12px 40px #00101e99;font:13px/1.4 system-ui,Arial,sans-serif;backdrop-filter:blur(12px);overflow:hidden}
+#ebu-mp header{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;background:linear-gradient(90deg,#0b3550,#12627a);font-weight:800;letter-spacing:.08em}
+#ebu-mp header span{font-size:11px;color:#a8e8ff;font-weight:600;letter-spacing:0}
+#ebu-mp .mp-body{padding:12px;display:grid;gap:9px}
+#ebu-mp .mp-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#ebu-mp button{border:1px solid #65b8d5;background:#0d6680;color:white;border-radius:9px;padding:9px 10px;font-weight:750;cursor:pointer;font-size:12px}
+#ebu-mp button.secondary{background:#18374b;border-color:#45677d}
+#ebu-mp button:disabled{opacity:.45;cursor:not-allowed}
+#ebu-mp input{min-width:0;width:100%;box-sizing:border-box;border-radius:8px;border:1px solid #55788d;background:#071a29;color:white;padding:9px 10px;text-transform:uppercase;font-weight:800;letter-spacing:.13em}
+#ebu-mp .mp-row{display:flex;gap:7px;align-items:center}
+#ebu-mp .mp-row>*{flex:1}
+#ebu-mp .mp-status{color:#c3d6e4;font-size:12px;min-height:17px}
+#ebu-mp .mp-status.good{color:#8df0b1}#ebu-mp .mp-status.bad{color:#ffb1a7}
+#ebu-mp .mp-count{display:flex;justify-content:space-between;color:#b9d1e0;font-size:12px}
+#ebu-mp .mp-players{display:grid;gap:4px;max-height:105px;overflow:auto}
+#ebu-mp .mp-player{display:flex;justify-content:space-between;background:#ffffff0d;border-radius:6px;padding:5px 7px;font-size:11px}
+#ebu-mp .mp-note{font-size:10px;color:#8da9bb}
+#ebu-mp .mp-hide{background:none;border:0;padding:0 3px;color:#d9f4ff;font-size:17px}
+@media(max-width:600px){#ebu-mp{top:8px;right:8px;width:min(285px,calc(100vw - 16px))}#ebu-mp .mp-body{padding:9px;gap:7px}}
+</style>
+<div id="ebu-mp">
+ <header><div>✈ EBU MULTIPLAYER <span>LIVE FLIGHT</span></div><button class="mp-hide" id="ebu-mp-min" aria-label="Minimieren">−</button></header>
+ <div class="mp-body" id="ebu-mp-body">
+  <div class="mp-status" id="ebu-mp-status">Bereit · maximal 5 Piloten</div>
+  <div class="mp-actions"><button id="ebu-mp-create">Raum erstellen</button><button class="secondary" id="ebu-mp-leave" disabled>Verlassen</button></div>
+  <div class="mp-row"><input id="ebu-mp-code" maxlength="6" placeholder="RAUMCODE" autocomplete="off"><button id="ebu-mp-join">Beitreten</button></div>
+  <div class="mp-count"><span>Spieler im Raum</span><b id="ebu-mp-count">0 / 5</b></div>
+  <div class="mp-players" id="ebu-mp-players"></div>
+  <div class="mp-note">Tipp: Teile den 6-stelligen Code mit deinen Freunden. Alle müssen dieselbe Spielversion öffnen.</div>
+ </div>
+</div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(()=>{
+ 'use strict';
+ const MAX=5, $=id=>document.getElementById(id);
+ const status=$('ebu-mp-status'), codeInput=$('ebu-mp-code'), count=$('ebu-mp-count'), list=$('ebu-mp-players');
+ let peer=null, role='none', room='', hostConn=null, conns=new Map(), roster=new Map(), order=0, seq=0, lastSend=0, hidden=false, electionTimer=null, retryTimer=null, candidates=[], candidateIndex=0, migrating=false, promotingOldId='';
+ const remotes=new Map();
+ const say=(t,k='')=>{status.textContent=t;status.className='mp-status '+k};
+ const roomPeerId=c=>'ebu-flight-'+c.toLowerCase();
+ const makeCode=()=>Math.random().toString(36).slice(2,8).toUpperCase();
+ const cleanName=()=>('Pilot '+String(order+1));
+ function updateRoster(){
+  const arr=[...roster.values()].sort((a,b)=>a.order-b.order); count.textContent=Math.min(arr.length,MAX)+' / '+MAX;
+  list.innerHTML=''; arr.forEach(p=>{const d=document.createElement('div');d.className='mp-player';const a=document.createElement('span');a.textContent=(p.name||'Pilot')+(p.id===(peer&&peer.id)?' (Du)':'');const b=document.createElement('b');b.textContent=p.id===roomPeerId(room)?'HOST':'PILOT';d.append(a,b);list.append(d)});
+  $('ebu-mp-leave').disabled=role==='none'; $('ebu-mp-create').disabled=role!=='none'; $('ebu-mp-join').disabled=role!=='none';
+ }
+ function getState(){return {x:P.x,y:P.y,z:P.z,q:[Q.x,Q.y,Q.z,Q.w],model:cur||0,airborne:!!airborne,state:state||'fly',speed:V.length()};}
+ function safeSend(c,data){try{if(c&&c.open)c.send(data)}catch(e){}}
+ function setPlayer(id,st){
+  if(!id||id===(peer&&peer.id)||!st||!Array.isArray(st.q))return;
+  let r=remotes.get(id);
+  if(!r){const g=plane.clone(true);g.visible=true;g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});sc.add(g);r={g,target:null,name:'Pilot'};remotes.set(id,r)}
+  r.target=st; r.g.visible=true;
+ }
+ function removePlayer(id){const r=remotes.get(id);if(r){sc.remove(r.g);remotes.delete(id)} roster.delete(id);updateRoster()}
+ function applySnapshot(players){if(!Array.isArray(players))return;const seen=new Set();players.forEach(p=>{if(p&&p.id&&p.state){seen.add(p.id);setPlayer(p.id,p.state)}});for(const id of [...remotes.keys()])if(!seen.has(id))removePlayer(id)}
+ function sendRoster(){const msg={t:'roster',players:[...roster.values()]};conns.forEach(c=>safeSend(c,msg))}
+ function broadcast(data,except){conns.forEach((c,id)=>{if(id!==except)safeSend(c,data)})}
+ function hostSnapshot(){const players=[];const mine=roster.get(peer.id);if(mine)players.push({id:peer.id,name:mine.name,state:getState()});for(const [id,p] of roster){if(id===peer.id)continue;players.push({id,name:p.name,state:p.state})}broadcast({t:'snapshot',players})}
+ function onHostConnection(c){
+  c.on('open',()=>{});
+  c.on('data',d=>{
+   if(!d||typeof d!=='object')return;
+   if(d.t==='hello'){
+    if(!roster.has(c.peer)&&roster.size>=MAX){safeSend(c,{t:'full'});c.close();return}
+    const old=roster.get(c.peer);roster.set(c.peer,{id:c.peer,name:String(d.name||('Pilot '+(roster.size+1))).slice(0,20),order:old?old.order:++seq,state:old&&old.state||null});
+    conns.set(c.peer,c);safeSend(c,{t:'welcome',order:roster.get(c.peer).order,players:[...roster.values()]});sendRoster();hostSnapshot();updateRoster();say('Verbunden · Raum '+room,'good');
+   }else if(d.t==='state'){
+    const p=roster.get(c.peer);if(p){p.state=d.state;hostSnapshot()}
+   }else if(d.t==='bye'){removePlayer(c.peer);conns.delete(c.peer);sendRoster();hostSnapshot()}
+  });
+  c.on('close',()=>{conns.delete(c.peer);removePlayer(c.peer);sendRoster();hostSnapshot()});
+  c.on('error',()=>{conns.delete(c.peer)});
+ }
+ function connectToHost(){
+  if(!peer||role!=='client')return;
+  clearTimeout(retryTimer);
+  const c=peer.connect(roomPeerId(room),{reliable:false,serialization:'json'});hostConn=c;
+  let opened=false;
+  c.on('open',()=>{opened=true;c.send({t:'hello',name:cleanName()});say('Verbinde mit Raum '+room+' …')});
+  c.on('data',d=>{
+   if(!d)return;
+   if(d.t==='welcome'){clearTimeout(electionTimer);migrating=false;order=d.order||order;roster.clear();(d.players||[]).forEach(p=>roster.set(p.id,p));updateRoster();say('Du bist im Raum '+room,'good')}
+   else if(d.t==='roster'){roster.clear();(d.players||[]).forEach(p=>roster.set(p.id,p));updateRoster()}
+   else if(d.t==='snapshot')applySnapshot(d.players);
+   else if(d.t==='full'){say('Der Raum ist voll (max. 5 Spieler).','bad');leave(false)}
+  });
+  c.on('close',()=>{if(role==='client'){say('Verbindung getrennt · versuche Wiederverbindung …','bad');startElection()}});
+  c.on('error',()=>{if(!opened&&role==='client'){retryTimer=setTimeout(()=>{if(role==='client')connectToHost()},1800)}});
+ }
+ function startHost(isMigration=false){
+  migrating=isMigration;role='host';say(isMigration?'Host-Wechsel läuft …':'Erstelle Raum …');
+  try{peer=new Peer(roomPeerId(room),{debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}})}catch(e){say('Peer-Verbindung konnte nicht gestartet werden.','bad');role='none';return}
+  peer.on('open',id=>{
+   roster.clear();roster.set(id,{id,name:'Host',order:0,state:null});
+   if(isMigration){const old=[...candidates];old.forEach(p=>{if(p.id!==id&&p.id!==roomPeerId(room)&&p.id!==promotingOldId)roster.set(p.id,p)});seq=Math.max(0,...[...roster.values()].map(p=>p.order||0))}
+   updateRoster();say('Raum '+room+' ist offen · teile den Code','good');
+   
+  });
+  peer.on('connection',onHostConnection);
+  peer.on('error',e=>{if(e.type==='unavailable-id'&&isMigration){say('Host-Wechsel: warte auf freien Raum …');try{peer.destroy()}catch(x){};setTimeout(()=>{if(role==='host')startHost(true)},1500)}else if(e.type==='unavailable-id'){say('Dieser Raumcode ist bereits belegt. Erstelle einen neuen Raum.','bad');leave(false)}else say('Netzwerkfehler: '+e.type,'bad')});
+  peer.on('disconnected',()=>{if(role==='host'){try{peer.reconnect()}catch(e){}}});
+ }
+ function startElection(){
+  if(role!=='client'||migrating)return;
+  clearTimeout(electionTimer); candidates=[...roster.values()].filter(p=>p.id!==roomPeerId(room)).sort((a,b)=>a.order-b.order);candidateIndex=0;
+  const attempt=()=>{
+   if(role!=='client')return;
+   const chosen=candidates[candidateIndex];
+   if(chosen&&peer&&peer.id===chosen.id){migrating=true;promotingOldId=peer.id;say('Host ausgefallen · du übernimmst den Raum …','good');try{peer.destroy()}catch(e){};setTimeout(()=>startHost(true),900);return}
+   // The deterministic candidate promotes itself; everyone else keeps trying the stable room ID.
+   if(!chosen){say('Suche neuen Host …','bad')}
+   else say('Host-Wechsel · verbinde erneut …');
+   if(peer&&peer.open)connectToHost();
+   electionTimer=setTimeout(()=>{if(role!=='client')return;if(hostConn&&hostConn.open)return;candidateIndex++;if(candidateIndex>=candidates.length)candidateIndex=0;attempt()},5000);
+  };
+  attempt();
+ }
+ function createRoom(){if(role!=='none')return;if(!window.Peer){say('Multiplayer-Bibliothek konnte nicht geladen werden.','bad');return}room=makeCode();codeInput.value=room;order=0;seq=0;roster.clear();startHost(false)}
+ function joinRoom(){if(role!=='none')return;if(!window.Peer){say('Multiplayer-Bibliothek konnte nicht geladen werden.','bad');return}room=(codeInput.value||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(room.length!==6){say('Bitte einen gültigen 6-stelligen Code eingeben.','bad');return}role='client';say('Verbinde …');peer=new Peer(undefined,{debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'}]}});peer.on('open',connectToHost);peer.on('error',e=>{if(e.type==='peer-unavailable'){say('Raum nicht gefunden. Prüfe den Code.','bad');leave(false)}else say('Netzwerkfehler: '+e.type,'bad')});peer.on('disconnected',()=>{if(role==='client')try{peer.reconnect()}catch(e){}})}
+ function leave(send=true){clearTimeout(electionTimer);clearTimeout(retryTimer);if(send&&hostConn)safeSend(hostConn,{t:'bye'});if(peer){try{peer.destroy()}catch(e){}}peer=null;hostConn=null;conns.clear();roster.clear();remotes.forEach(r=>sc.remove(r.g));remotes.clear();role='none';room='';migrating=false;order=0;updateRoster();say('Bereit · maximal 5 Piloten')}
+ $('ebu-mp-create').onclick=createRoom;$('ebu-mp-join').onclick=joinRoom;$('ebu-mp-leave').onclick=()=>leave(true);
+ $('ebu-mp-min').onclick=()=>{hidden=!hidden;$('ebu-mp-body').style.display=hidden?'none':'grid';$('ebu-mp-min').textContent=hidden?'+':'−'};
+ codeInput.addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
+ window.addEventListener('beforeunload',()=>{if(hostConn)safeSend(hostConn,{t:'bye'})});
+ function tick(now){
+  if(role!=='none'&&peer&&peer.open&&now-lastSend>100){lastSend=now;const st=getState();if(role==='client'&&hostConn&&hostConn.open)safeSend(hostConn,{t:'state',state:st});else if(role==='host'){const me=roster.get(peer.id);if(me)me.state=st;hostSnapshot()}}
+  remotes.forEach(r=>{if(!r.target)return;const t=r.target;r.g.position.lerp(new T.Vector3(t.x,t.y,t.z),.28);r.g.quaternion.slerp(new T.Quaternion(t.q[0],t.q[1],t.q[2],t.q[3]),.28)});
+  requestAnimationFrame(tick)
+ }
+ updateRoster();requestAnimationFrame(tick);
+})();
+</script>
+
+</body></html>
