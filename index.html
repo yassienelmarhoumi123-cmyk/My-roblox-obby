@@ -713,7 +713,7 @@ addEventListener('resize',()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=in
  function applySnapshot(players){if(!Array.isArray(players))return;const seen=new Set();players.forEach(p=>{if(p&&p.id&&p.state){seen.add(p.id);setPlayer(p.id,p.state)}});for(const id of [...remotes.keys()])if(!seen.has(id))removePlayer(id)}
  function sendRoster(){const msg={t:'roster',players:[...roster.values()]};conns.forEach(c=>safeSend(c,msg))}
  function broadcast(data,except){conns.forEach((c,id)=>{if(id!==except)safeSend(c,data)})}
- function hostSnapshot(){const players=[];const mine=roster.get(peer.id);if(mine)players.push({id:peer.id,name:mine.name,state:getState()});for(const [id,p] of roster){if(id===peer.id)continue;players.push({id,name:p.name,state:p.state})}broadcast({t:'snapshot',players})}
+ function hostSnapshot(){const players=[];const mine=roster.get(peer.id);if(mine)players.push({id:peer.id,name:mine.name,state:getState()});for(const [id,p] of roster){if(id===peer.id)continue;players.push({id,name:p.name,state:p.state})}applySnapshot(players);broadcast({t:'snapshot',players})}
  function onHostConnection(c){
   c.on('open',()=>{});
   c.on('data',d=>{
