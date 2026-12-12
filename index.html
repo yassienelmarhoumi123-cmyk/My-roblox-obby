@@ -723,7 +723,7 @@ addEventListener('resize',()=>{ren.setSize(innerWidth,innerHeight);cam.aspect=in
     const old=roster.get(c.peer);roster.set(c.peer,{id:c.peer,name:String(d.name||('Pilot '+(roster.size+1))).slice(0,20),order:old?old.order:++seq,state:old&&old.state||null});
     conns.set(c.peer,c);safeSend(c,{t:'welcome',order:roster.get(c.peer).order,players:[...roster.values()]});sendRoster();hostSnapshot();updateRoster();say('Verbunden · Raum '+room,'good');
    }else if(d.t==='state'){
-    const p=roster.get(c.peer);if(p){p.state=d.state;hostSnapshot()}
+    const p=roster.get(c.peer);if(p){p.state=d.state;setPlayer(c.peer,d.state);hostSnapshot()}
    }else if(d.t==='bye'){removePlayer(c.peer);conns.delete(c.peer);sendRoster();hostSnapshot()}
   });
   c.on('close',()=>{conns.delete(c.peer);removePlayer(c.peer);sendRoster();hostSnapshot()});
