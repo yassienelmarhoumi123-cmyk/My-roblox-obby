@@ -3,80 +3,143 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Chess Arena</title>
+<title>Chess Arena – 3D</title>
 <style>
-:root{color-scheme:dark;--wood:#c49a68;--light:#e8d2ad;--dark:#8b5e3c}
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;font-family:Georgia,serif;background:radial-gradient(ellipse at 50% 20%,#303b35 0%,#171d1b 48%,#0d1110 100%);color:#f4eadb}
-body{min-height:100vh;display:grid;place-items:center;padding:32px 16px}
-.stage{width:min(94vw,900px);display:flex;flex-direction:column;align-items:center;gap:22px}
-.brand{font-family:Arial,sans-serif;font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:#c5a77f}
-.board-frame{width:100%;padding:clamp(9px,2vw,18px);border-radius:13px;background:linear-gradient(135deg,#b98b5b,#68452e 38%,#2b1c14 72%,#9b7049);box-shadow:0 28px 65px #0009, inset 0 2px 3px #f7d8a777,inset 0 -5px 8px #120b08;transform:perspective(1200px) rotateX(2deg)}
-.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:1px solid #21170f;box-shadow:inset 0 0 18px #24170d66}
-.square{position:relative;display:grid;place-items:center;min-width:0;overflow:visible}
-.square.light{background:linear-gradient(145deg,#f0dfc2,#d9bd94)}
-.square.dark{background:linear-gradient(145deg,#a87850,#815333)}
-.square::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 1px 1px #fff2,inset 0 -1px 2px #24160c22}
-.piece{width:86%;height:88%;position:relative;z-index:1;overflow:visible;filter:drop-shadow(0 5px 2px #25180f70) drop-shadow(0 1px 1px #0008)}
-.piece .body{stroke-width:1.15;stroke-linejoin:round}
-.white .body{fill:url(#ivory);stroke:#8d765b}
-.black .body{fill:url(#onyx);stroke:#080909}
-.white .shine{fill:#fff9e9;opacity:.7}
-.black .shine{fill:#fff;opacity:.2}
-.white .edge{stroke:#fff8e9;opacity:.8}
-.black .edge{stroke:#9b9b97;opacity:.35}
-.piece .detail{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.white .detail{stroke:#9b8060}
-.black .detail{stroke:#090a0a}
-@media(max-width:520px){body{padding:18px 8px}.stage{width:98vw;gap:14px}.board-frame{padding:7px}.piece{width:94%;height:92%}}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111714}
+body{background:radial-gradient(ellipse at 50% 30%,#303a34 0%,#171e1b 55%,#0b100e 100%);font-family:Arial,sans-serif}
+#scene{width:100%;height:100%;display:block}
+.brand{position:fixed;top:24px;left:0;right:0;text-align:center;color:#d4bd9b;letter-spacing:.42em;text-transform:uppercase;font-size:12px;pointer-events:none;text-shadow:0 2px 8px #000}
+.hint{position:fixed;bottom:18px;left:0;right:0;text-align:center;color:#b5b8ae88;font-size:11px;letter-spacing:.12em;pointer-events:none}
 </style>
 </head>
 <body>
-<svg aria-hidden="true" width="0" height="0" style="position:absolute">
-<defs>
- <linearGradient id="ivory" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffef4"/><stop offset=".28" stop-color="#e9dcc4"/><stop offset=".55" stop-color="#fff7e7"/><stop offset=".8" stop-color="#c9b394"/><stop offset="1" stop-color="#f8edda"/></linearGradient>
- <linearGradient id="onyx" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#777b79"/><stop offset=".2" stop-color="#242827"/><stop offset=".48" stop-color="#080a0a"/><stop offset=".72" stop-color="#343837"/><stop offset="1" stop-color="#020303"/></linearGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff4d8"/><stop offset=".5" stop-color="#b58a54"/><stop offset="1" stop-color="#684525"/></linearGradient>
- <symbol id="pawn" viewBox="0 0 100 120">
-  <circle class="body" cx="50" cy="18" r="13"/><path class="shine" d="M42 10a9 9 0 0 1 12-3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-  <path class="body" d="M42 33 Q44 43 39 52 L31 78 Q27 84 19 88 L17 98 Q50 108 83 98 L81 88 Q73 84 69 78 L61 52 Q56 43 58 33Z"/>
-  <path class="body" d="M14 96 Q50 104 86 96 L90 106 Q50 116 10 106Z"/><path class="edge detail" d="M20 92Q50 101 80 92M15 103Q50 112 85 103"/>
- </symbol>
- <symbol id="rook" viewBox="0 0 100 120">
-  <path class="body" d="M28 10H40V22H49V10H61V22H72V10H84V39H76L72 78Q70 85 82 90L86 101H14L18 90Q30 85 28 78L24 39H16V10H28Z"/>
-  <path class="body" d="M11 97Q50 105 89 97L92 108Q50 118 8 108Z"/><path class="detail" d="M25 42H75M22 86Q50 93 78 86M15 104Q50 113 85 104"/>
-  <path class="shine" d="M24 17V34H31V17M36 42L40 78" />
- </symbol>
- <symbol id="bishop" viewBox="0 0 100 120">
-  <path class="body" d="M50 7C64 21 70 31 66 44C63 54 57 59 59 70L70 83Q79 87 82 96H18Q21 87 30 83L41 70C43 59 37 54 34 44C30 31 36 21 50 7Z"/>
-  <path class="body" d="M13 95Q50 104 87 95L91 107Q50 118 9 107Z"/><path class="detail" d="M50 16L45 31L55 43L46 51M29 87Q50 94 71 87M16 103Q50 112 84 103"/>
-  <path class="shine" d="M42 22Q36 39 48 52" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
- </symbol>
- <symbol id="queen" viewBox="0 0 100 120">
-  <path class="body" d="M24 31L16 18L31 24L39 10L50 23L61 10L69 24L84 18L76 32L72 52Q68 63 63 70L68 83Q80 87 83 96H17Q20 87 32 83L37 70Q32 63 28 52Z"/>
-  <circle class="body" cx="16" cy="15" r="5"/><circle class="body" cx="39" cy="8" r="5"/><circle class="body" cx="61" cy="8" r="5"/><circle class="body" cx="84" cy="15" r="5"/><circle class="body" cx="50" cy="19" r="5"/>
-  <path class="body" d="M12 95Q50 104 88 95L92 107Q50 118 8 107Z"/><path class="detail" d="M28 49Q50 58 72 49M24 88Q50 95 76 88M15 103Q50 112 85 103"/>
- </symbol>
- <symbol id="king" viewBox="0 0 100 120">
-  <path class="body" d="M45 5H55V20H69V29H55V37Q59 52 63 68L70 82Q81 86 84 96H16Q19 86 30 82L37 68Q41 52 45 37V29H31V20H45Z"/>
-  <path class="body" d="M12 95Q50 104 88 95L92 107Q50 118 8 107Z"/><path class="detail" d="M50 5V28M32 25H68M27 88Q50 95 73 88M15 103Q50 112 85 103"/>
-  <path class="shine" d="M39 42Q34 61 39 71" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
- </symbol>
- <symbol id="knight" viewBox="0 0 100 120">
-  <path class="body" d="M20 91Q26 80 31 70L24 54Q19 42 29 31L43 16L49 31L61 21L72 28L67 40Q83 51 77 68L70 84Q81 88 84 97H16Z"/>
-  <path class="body" d="M12 95Q50 104 88 95L92 107Q50 118 8 107Z"/>
-  <path class="detail" d="M35 42Q46 35 58 42M39 48L42 49M30 74Q48 82 68 73M22 102Q50 110 78 102"/>
-  <circle cx="58" cy="39" r="3" fill="#171817"/><path class="shine" d="M34 35Q40 23 48 23" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
- </symbol>
-</defs>
-</svg>
-<main class="stage">
- <div class="brand">Chess Arena</div>
- <div class="board-frame"><div class="board" id="board" aria-label="Schachbrett mit 3D-Figuren"></div></div>
-</main>
-<script>
-const board=document.getElementById('board');
-const setup=[
+<div class="brand">Chess Arena</div>
+<canvas id="scene"></canvas>
+<div class="hint">3D ANSICHT · MIT DER MAUS DREHEN · SCROLLEN ZUM ZOOMEN</div>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+
+const canvas=document.querySelector('#scene');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x151b18,18,34);
+const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);
+camera.position.set(10,11.5,13.8);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,.35,0);
+controls.enableDamping=true;
+controls.dampingFactor=.055;
+controls.minDistance=9;
+controls.maxDistance=23;
+controls.maxPolarAngle=Math.PI*.48;
+
+scene.add(new THREE.HemisphereLight(0xffe9c9,0x26312c,2.1));
+const key=new THREE.DirectionalLight(0xffe2bd,3.2);
+key.position.set(-5,12,8);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+key.shadow.camera.left=-9;key.shadow.camera.right=9;key.shadow.camera.top=9;key.shadow.camera.bottom=-9;
+key.shadow.bias=-.0003;scene.add(key);
+const rim=new THREE.DirectionalLight(0xc8d9ff,1.8);rim.position.set(7,8,-8);scene.add(rim);
+const fill=new THREE.PointLight(0xffffff,.8,20);fill.position.set(0,5,5);scene.add(fill);
+
+const ivory=new THREE.MeshPhysicalMaterial({color:0xf0dfc3,metalness:.12,roughness:.22,clearcoat:.8,clearcoatRoughness:.16});
+const black=new THREE.MeshPhysicalMaterial({color:0x171b1b,metalness:.42,roughness:.2,clearcoat:1,clearcoatRoughness:.12});
+const lightSq=new THREE.MeshStandardMaterial({color:0xe8d4b4,roughness:.48});
+const darkSq=new THREE.MeshStandardMaterial({color:0x805638,roughness:.42});
+const trim=new THREE.MeshStandardMaterial({color:0x55371f,metalness:.55,roughness:.27});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x151b18,roughness:.86}));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.22;ground.receiveShadow=true;scene.add(ground);
+
+function bevelBox(w,h,d,mat,r=.06){
+ const g=new THREE.BoxGeometry(w,h,d,1,1,1);
+ const m=new THREE.Mesh(g,mat);m.castShadow=true;m.receiveShadow=true;return m;
+}
+const board=new THREE.Group();scene.add(board);
+const base=bevelBox(9.92,.34,9.92,trim,.08);base.position.y=-.02;board.add(base);
+const top=bevelBox(9.72,.13,9.72,new THREE.MeshStandardMaterial({color:0x342319,roughness:.32}));top.position.y=.19;board.add(top);
+for(let z=0;z<8;z++)for(let x=0;x<8;x++){
+ const tile=bevelBox(1.2,.12,1.2,(x+z)%2===0?lightSq:darkSq,.018);
+ tile.position.set((x-3.5)*1.2,.315,(z-3.5)*1.2);board.add(tile);
+}
+const edgeMat=new THREE.MeshStandardMaterial({color:0xb68b59,metalness:.55,roughness:.25});
+for(const [x,z,w,d] of [[0,-4.88,9.9,.12],[0,4.88,9.9,.12],[-4.88,0,.12,9.9],[4.88,0,.12,9.9]]){
+ const rail=bevelBox(w,.12,d,edgeMat);rail.position.set(x,.22,z);board.add(rail);
+}
+
+function lathe(points,mat,segments=48){
+ const geo=new THREE.LatheGeometry(points.map(p=>new THREE.Vector2(p[0],p[1])),segments);
+ const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=true;mesh.receiveShadow=true;return mesh;
+}
+function ring(radius,tube,y,mat){
+ const mesh=new THREE.Mesh(new THREE.TorusGeometry(radius,tube,12,48),mat);
+ mesh.rotation.x=Math.PI/2;mesh.position.y=y;mesh.castShadow=true;return mesh;
+}
+function makeBase(group,mat){
+ group.add(lathe([[0,0],[.34,0],[.39,.045],[.39,.11],[.34,.16],[.27,.2],[.24,.27],[.22,.31],[0,.31]],mat));
+ group.add(ring(.34,.025,.13,mat));
+ group.add(ring(.245,.018,.28,mat));
+}
+function makePawn(mat){
+ const g=new THREE.Group();makeBase(g,mat);
+ g.add(lathe([[0,.29],[.19,.29],[.18,.38],[.13,.48],[.105,.62],[.14,.72],[.18,.77],[.12,.81],[0,.81]],mat));
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.17,40,32),mat);head.position.y=.91;head.castShadow=true;g.add(head);
+ return g;
+}
+function makeRook(mat){
+ const g=new THREE.Group();makeBase(g,mat);
+ g.add(lathe([[0,.29],[.22,.29],[.21,.38],[.15,.52],[.15,.9],[.22,.96],[.25,1.02],[.25,1.1],[0,1.1]],mat));
+ const crown=bevelBox(.56,.19,.56,mat,.035);crown.position.y=1.16;g.add(crown);
+ for(let i=0;i<4;i++){const b=bevelBox(.13,.15,.13,mat,.018);const a=i*Math.PI/2;b.position.set(Math.sin(a)*.19,1.32,Math.cos(a)*.19);g.add(b)}
+ return g;
+}
+function makeBishop(mat){
+ const g=new THREE.Group();makeBase(g,mat);
+ g.add(lathe([[0,.29],[.21,.29],[.18,.4],[.12,.58],[.1,.78],[.16,.94],[.19,1.02],[.13,1.09],[0,1.09]],mat));
+ const orb=new THREE.Mesh(new THREE.SphereGeometry(.155,36,28),mat);orb.position.y=1.16;orb.castShadow=true;g.add(orb);
+ const tip=new THREE.Mesh(new THREE.SphereGeometry(.055,24,20),mat);tip.position.y=1.36;tip.castShadow=true;g.add(tip);
+ const slash=new THREE.Mesh(new THREE.BoxGeometry(.035,.31,.035),mat);slash.position.set(.03,1.16,.13);slash.rotation.z=-.42;g.add(slash);
+ return g;
+}
+function makeQueen(mat){
+ const g=new THREE.Group();makeBase(g,mat);
+ g.add(lathe([[0,.29],[.22,.29],[.18,.4],[.13,.58],[.12,.82],[.2,.95],[.25,1.02],[.22,1.09],[.18,1.12],[0,1.12]],mat));
+ g.add(ring(.22,.035,1.08,mat));
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(.235,40,24,0,Math.PI*2,0,Math.PI*.56),mat);crown.position.y=1.12;crown.castShadow=true;g.add(crown);
+ for(let i=0;i<8;i++){const a=i*Math.PI/4;const bead=new THREE.Mesh(new THREE.SphereGeometry(.052,20,16),mat);bead.position.set(Math.cos(a)*.22,1.31,Math.sin(a)*.22);bead.castShadow=true;g.add(bead)}
+ const pearl=new THREE.Mesh(new THREE.SphereGeometry(.105,28,20),mat);pearl.position.y=1.43;pearl.castShadow=true;g.add(pearl);
+ return g;
+}
+function makeKing(mat){
+ const g=new THREE.Group();makeBase(g,mat);
+ g.add(lathe([[0,.29],[.22,.29],[.18,.4],[.13,.62],[.13,.91],[.2,1.02],[.21,1.1],[.14,1.14],[0,1.14]],mat));
+ g.add(ring(.19,.035,1.08,mat));
+ const stem=bevelBox(.105,.43,.105,mat,.025);stem.position.y=1.38;g.add(stem);
+ const cross=bevelBox(.36,.105,.105,mat,.025);cross.position.y=1.43;g.add(cross);
+ return g;
+}
+function makeKnight(mat){
+ const g=new THREE.Group();makeBase(g,mat);
+ g.add(lathe([[0,.29],[.22,.29],[.18,.4],[.14,.52],[.12,.62],[0,.65]],mat));
+ const shape=new THREE.Shape();
+ shape.moveTo(-.22,.12);shape.lineTo(-.25,.42);shape.lineTo(-.12,.66);shape.lineTo(-.02,.92);shape.lineTo(.12,1.12);shape.lineTo(.2,1.02);shape.lineTo(.18,.88);shape.lineTo(.34,.82);shape.lineTo(.38,.68);shape.lineTo(.3,.55);shape.lineTo(.16,.48);shape.lineTo(.18,.28);shape.lineTo(.28,.12);shape.closePath();
+ const geo=new THREE.ExtrudeGeometry(shape,{depth:.23,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.045,bevelThickness:.045});
+ const horse=new THREE.Mesh(geo,mat);horse.position.set(0,.46,-.11);horse.castShadow=true;horse.receiveShadow=true;g.add(horse);
+ const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,16,12),mat===ivory?black:ivory);eye.position.set(.19,1.31,.15);g.add(eye);
+ return g;
+}
+const makers={p:makePawn,r:makeRook,n:makeKnight,b:makeBishop,q:makeQueen,k:makeKing};
+const layout=[
  ['r','n','b','q','k','b','n','r'],
  ['p','p','p','p','p','p','p','p'],
  ['','','','','','','',''],
@@ -86,13 +149,18 @@ const setup=[
  ['P','P','P','P','P','P','P','P'],
  ['R','N','B','Q','K','B','N','R']
 ];
-const ids={p:'pawn',r:'rook',n:'knight',b:'bishop',q:'queen',k:'king'};
 for(let row=0;row<8;row++)for(let col=0;col<8;col++){
- const sq=document.createElement('div');sq.className='square '+((row+col)%2===0?'light':'dark');
- const p=setup[row][col];
- if(p){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 120');svg.setAttribute('class','piece '+(p===p.toUpperCase()?'white':'black'));svg.setAttribute('aria-label',({p:'Bauer',r:'Turm',n:'Springer',b:'Läufer',q:'Dame',k:'König'})[p.toLowerCase()]);const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#'+ids[p.toLowerCase()]);svg.appendChild(use);sq.appendChild(svg)}
- board.appendChild(sq);
+ const symbol=layout[row][col];if(!symbol)continue;
+ const isWhite=symbol===symbol.toUpperCase();
+ const piece=makers[symbol.toLowerCase()](isWhite?ivory:black);
+ piece.position.set((col-3.5)*1.2,.38,(row-3.5)*1.2);
+ if(symbol.toLowerCase()==='n'&&!isWhite)piece.rotation.y=Math.PI;
+ scene.add(piece);
 }
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))}
+addEventListener('resize',resize);
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}
+animate();
 </script>
 </body>
 </html>
