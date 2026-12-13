@@ -90,55 +90,86 @@ function makeBase(group,mat){
  group.add(ring(.34,.025,.13,mat));
  group.add(ring(.245,.018,.28,mat));
 }
+function collar(g,mat,r,y,t=.025){g.add(ring(r,t,y,mat))}
+function bead(g,mat,x,y,z,r){const m=new THREE.Mesh(new THREE.SphereGeometry(r,28,20),mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m}
+function profile(g,mat,pts){g.add(lathe(pts,mat,64))}
+function makeFoot(g,mat){
+ profile(g,mat,[[0,0],[.31,0],[.365,.025],[.39,.065],[.39,.105],[.36,.135],[.31,.155],[.29,.19],[.27,.215],[0,.215]]);
+ collar(g,mat,.355,.11,.018);collar(g,mat,.29,.2,.018);
+}
 function makePawn(mat){
- const g=new THREE.Group();makeBase(g,mat);
- g.add(lathe([[0,.29],[.19,.29],[.18,.38],[.13,.48],[.105,.62],[.14,.72],[.18,.77],[.12,.81],[0,.81]],mat));
- const head=new THREE.Mesh(new THREE.SphereGeometry(.17,40,32),mat);head.position.y=.91;head.castShadow=true;g.add(head);
+ const g=new THREE.Group();makeFoot(g,mat);
+ profile(g,mat,[[0,.2],[.235,.2],[.225,.25],[.18,.31],[.145,.4],[.12,.52],[.13,.61],[.17,.67],[.19,.71],[.17,.75],[.12,.77],[0,.77]]);
+ collar(g,mat,.17,.68,.018);
+ bead(g,mat,0,.91,0,.17);
+ // finely turned collar and polished spherical head
+ collar(g,mat,.115,.775,.014);
  return g;
 }
 function makeRook(mat){
- const g=new THREE.Group();makeBase(g,mat);
- g.add(lathe([[0,.29],[.22,.29],[.21,.38],[.15,.52],[.15,.9],[.22,.96],[.25,1.02],[.25,1.1],[0,1.1]],mat));
- const crown=bevelBox(.56,.19,.56,mat,.035);crown.position.y=1.16;g.add(crown);
- for(let i=0;i<4;i++){const b=bevelBox(.13,.15,.13,mat,.018);const a=i*Math.PI/2;b.position.set(Math.sin(a)*.19,1.32,Math.cos(a)*.19);g.add(b)}
+ const g=new THREE.Group();makeFoot(g,mat);
+ profile(g,mat,[[0,.2],[.23,.2],[.22,.27],[.17,.35],[.15,.45],[.15,.9],[.18,.98],[.25,1.015],[.255,1.07],[.23,1.105],[0,1.105]]);
+ collar(g,mat,.18,.91,.022);collar(g,mat,.245,1.04,.025);
+ const crown=bevelBox(.58,.14,.58,mat,.045);crown.position.y=1.16;g.add(crown);
+ // four battlements and inset crown channel
+ for(let i=0;i<4;i++){const t=bevelBox(.145,.18,.145,mat,.025);const ang=i*Math.PI/2;t.position.set(Math.sin(ang)*.205,1.31,Math.cos(ang)*.205);g.add(t)}
+ const inset=bevelBox(.32,.025,.32,mat,.01);inset.position.y=1.245;g.add(inset);
  return g;
 }
 function makeBishop(mat){
- const g=new THREE.Group();makeBase(g,mat);
- g.add(lathe([[0,.29],[.21,.29],[.18,.4],[.12,.58],[.1,.78],[.16,.94],[.19,1.02],[.13,1.09],[0,1.09]],mat));
- const orb=new THREE.Mesh(new THREE.SphereGeometry(.155,36,28),mat);orb.position.y=1.16;orb.castShadow=true;g.add(orb);
- const tip=new THREE.Mesh(new THREE.SphereGeometry(.055,24,20),mat);tip.position.y=1.36;tip.castShadow=true;g.add(tip);
- const slash=new THREE.Mesh(new THREE.BoxGeometry(.035,.31,.035),mat);slash.position.set(.03,1.16,.13);slash.rotation.z=-.42;g.add(slash);
+ const g=new THREE.Group();makeFoot(g,mat);
+ profile(g,mat,[[0,.2],[.23,.2],[.21,.28],[.16,.38],[.13,.53],[.105,.72],[.13,.86],[.19,.98],[.205,1.04],[.17,1.09],[0,1.09]]);
+ collar(g,mat,.18,.98,.022);
+ // mitre-shaped head and a raised finial
+ const mitre=lathe([[0,1.01],[.17,1.01],[.18,1.09],[.145,1.18],[.095,1.29],[.035,1.38],[0,1.4]],mat,48);g.add(mitre);
+ bead(g,mat,0,1.405,0,.045);
+ // signature diagonal mitre cut, visibly inset
+ const slash=new THREE.Mesh(new THREE.BoxGeometry(.035,.31,.045),mat===ivory?black:ivory);slash.position.set(.025,1.19,.146);slash.rotation.z=-.42;slash.castShadow=true;g.add(slash);
  return g;
 }
 function makeQueen(mat){
- const g=new THREE.Group();makeBase(g,mat);
- g.add(lathe([[0,.29],[.22,.29],[.18,.4],[.13,.58],[.12,.82],[.2,.95],[.25,1.02],[.22,1.09],[.18,1.12],[0,1.12]],mat));
- g.add(ring(.22,.035,1.08,mat));
- const crown=new THREE.Mesh(new THREE.SphereGeometry(.235,40,24,0,Math.PI*2,0,Math.PI*.56),mat);crown.position.y=1.12;crown.castShadow=true;g.add(crown);
- for(let i=0;i<8;i++){const a=i*Math.PI/4;const bead=new THREE.Mesh(new THREE.SphereGeometry(.052,20,16),mat);bead.position.set(Math.cos(a)*.22,1.31,Math.sin(a)*.22);bead.castShadow=true;g.add(bead)}
- const pearl=new THREE.Mesh(new THREE.SphereGeometry(.105,28,20),mat);pearl.position.y=1.43;pearl.castShadow=true;g.add(pearl);
+ const g=new THREE.Group();makeFoot(g,mat);
+ profile(g,mat,[[0,.2],[.24,.2],[.22,.29],[.17,.39],[.14,.55],[.13,.77],[.18,.9],[.24,.98],[.26,1.04],[.23,1.09],[.18,1.12],[0,1.12]]);
+ collar(g,mat,.22,1.02,.025);
+ // fluted crown collar
+ const band=lathe([[.17,1.08],[.25,1.08],[.27,1.13],[.25,1.18],[.17,1.18],[.17,1.08]],mat,64);g.add(band);
+ // five sculpted crown points with round jewels
+ for(let i=0;i<5;i++){const ang=(i/5)*Math.PI*2;const x=Math.cos(ang)*.225,z=Math.sin(ang)*.225;
+ const spike=lathe([[0,1.14],[.055,1.14],[.04,1.24],[.018,1.34],[0,1.38]],mat,24);spike.position.set(x,0,z);g.add(spike);bead(g,mat,x,1.38,z,.055)}
+ bead(g,mat,0,1.48,0,.095);
  return g;
 }
 function makeKing(mat){
- const g=new THREE.Group();makeBase(g,mat);
- g.add(lathe([[0,.29],[.22,.29],[.18,.4],[.13,.62],[.13,.91],[.2,1.02],[.21,1.1],[.14,1.14],[0,1.14]],mat));
- g.add(ring(.19,.035,1.08,mat));
- const stem=bevelBox(.105,.43,.105,mat,.025);stem.position.y=1.38;g.add(stem);
- const cross=bevelBox(.36,.105,.105,mat,.025);cross.position.y=1.43;g.add(cross);
+ const g=new THREE.Group();makeFoot(g,mat);
+ profile(g,mat,[[0,.2],[.245,.2],[.22,.29],[.17,.4],[.145,.58],[.14,.88],[.19,.99],[.245,1.06],[.24,1.12],[.18,1.17],[0,1.17]]);
+ collar(g,mat,.21,1.08,.027);
+ const stem=lathe([[0,1.12],[.075,1.12],[.065,1.48],[.09,1.52],[.09,1.57],[0,1.57]],mat,32);g.add(stem);
+ const cross=bevelBox(.39,.105,.12,mat,.035);cross.position.y=1.48;g.add(cross);
+ const top=bevelBox(.12,.12,.12,mat,.035);top.position.y=1.57;g.add(top);
+ bead(g,mat,0,1.66,0,.07);
  return g;
 }
 function makeKnight(mat){
- const g=new THREE.Group();makeBase(g,mat);
- g.add(lathe([[0,.29],[.22,.29],[.18,.4],[.14,.52],[.12,.62],[0,.65]],mat));
+ const g=new THREE.Group();makeFoot(g,mat);
+ profile(g,mat,[[0,.2],[.22,.2],[.2,.29],[.15,.39],[.12,.51],[0,.58]]);
+ // sculpted horse neck and head, extruded with rounded bevels
  const shape=new THREE.Shape();
- shape.moveTo(-.22,.12);shape.lineTo(-.25,.42);shape.lineTo(-.12,.66);shape.lineTo(-.02,.92);shape.lineTo(.12,1.12);shape.lineTo(.2,1.02);shape.lineTo(.18,.88);shape.lineTo(.34,.82);shape.lineTo(.38,.68);shape.lineTo(.3,.55);shape.lineTo(.16,.48);shape.lineTo(.18,.28);shape.lineTo(.28,.12);shape.closePath();
- const geo=new THREE.ExtrudeGeometry(shape,{depth:.23,bevelEnabled:true,bevelSegments:4,steps:1,bevelSize:.045,bevelThickness:.045});
- const horse=new THREE.Mesh(geo,mat);horse.position.set(0,.46,-.11);horse.castShadow=true;horse.receiveShadow=true;g.add(horse);
- const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,16,12),mat===ivory?black:ivory);eye.position.set(.19,1.31,.15);g.add(eye);
+ shape.moveTo(-.22,.05);shape.lineTo(-.29,.24);shape.lineTo(-.23,.42);shape.lineTo(-.17,.57);
+ shape.lineTo(-.12,.79);shape.lineTo(-.015,1.02);shape.lineTo(.105,1.13);
+ shape.lineTo(.16,1.08);shape.lineTo(.12,.96);shape.lineTo(.27,.91);
+ shape.lineTo(.39,.83);shape.lineTo(.4,.72);shape.lineTo(.31,.62);
+ shape.lineTo(.19,.57);shape.lineTo(.16,.4);shape.lineTo(.27,.2);shape.lineTo(.25,.05);shape.closePath();
+ const geo=new THREE.ExtrudeGeometry(shape,{depth:.28,bevelEnabled:true,bevelSegments:6,steps:2,bevelSize:.065,bevelThickness:.065,curveSegments:16});
+ const horse=new THREE.Mesh(geo,mat);horse.position.set(0,.42,-.14);horse.castShadow=true;horse.receiveShadow=true;g.add(horse);
+ // ears, muzzle, cheek, eye and bridle details
+ const ear1=bevelBox(.11,.29,.13,mat,.045);ear1.position.set(-.12,1.52,-.015);ear1.rotation.z=-.22;g.add(ear1);
+ const ear2=bevelBox(.1,.25,.12,mat,.04);ear2.position.set(.045,1.5,-.015);ear2.rotation.z=-.12;g.add(ear2);
+ bead(g,mat,.285,1.16,.09,.115);
+ const eyeMat=mat===ivory?black:ivory;bead(g,eyeMat,.19,1.23,.158,.035);
+ const nostril=bead(g,eyeMat,.355,1.12,.19,.018);
+ const bridle=new THREE.Mesh(new THREE.TorusGeometry(.205,.018,8,32,Math.PI*.9),eyeMat);bridle.position.set(.02,1.12,.155);bridle.rotation.z=.25;g.add(bridle);
  return g;
 }
-const makers={p:makePawn,r:makeRook,n:makeKnight,b:makeBishop,q:makeQueen,k:makeKing};
 const layout=[
  ['r','n','b','q','k','b','n','r'],
  ['p','p','p','p','p','p','p','p'],
