@@ -1,84 +1,24 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="de">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3D-Modell ansehen</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#090d13;color:#eef2f7;font-family:Inter,system-ui,Arial,sans-serif;overflow:hidden}
-header{position:absolute;z-index:2;top:0;left:0;right:0;padding:22px 26px;background:linear-gradient(#090d13e8,transparent)}
-h1{font-size:clamp(20px,3vw,30px);margin:0 0 5px;font-weight:700;letter-spacing:.02em}
-p{margin:0;color:#9eacbd;font-size:13px}
-#viewer{position:absolute;inset:0}
-.controls{position:absolute;z-index:3;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:9px;padding:10px;background:#151d28dd;border:1px solid #ffffff20;border-radius:16px;backdrop-filter:blur(12px);box-shadow:0 10px 35px #0008}
-button{border:1px solid #ffffff22;background:#263344;color:#f5f7fa;padding:11px 15px;border-radius:10px;font-size:14px;cursor:pointer;min-width:44px}
-button:hover{background:#364a61}button:active{transform:scale(.97)}
-.hint{position:absolute;right:20px;bottom:24px;color:#aab7c6;font-size:12px;background:#101722bb;padding:10px 13px;border-radius:10px;border:1px solid #ffffff18}
-@media(max-width:600px){.hint{display:none}.controls{bottom:14px;width:calc(100% - 24px);justify-content:center}.controls button{padding:10px 11px}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hallo</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #f5f5f5;
+      color: #171717;
+      font-family: Arial, sans-serif;
+    }
+    h1 { font-size: clamp(3rem, 12vw, 8rem); margin: 0; }
+  </style>
 </head>
 <body>
-<header><h1>3D-Modell</h1><p>Mit der Maus drehen · Scrollen zum Zoomen · Ziehen zum Umsehen</p></header>
-<div id="viewer"></div>
-<div class="controls">
-<button id="minus" aria-label="Herauszoomen">−</button>
-<button id="plus" aria-label="Hineinzoomen">＋</button>
-<button id="reset">Ansicht zurücksetzen</button>
-<button id="spin">Auto-Drehung</button>
-</div>
-<div class="hint">Linke Maustaste: drehen<br>Rechte Maustaste: verschieben</div>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-const host=document.getElementById('viewer');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x090d13);
-const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100);camera.position.set(3.3,2.4,5.8);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.minDistance=2.2;controls.maxDistance=11;controls.target.set(0,0,0);controls.autoRotate=false;controls.autoRotateSpeed=1.2;
-scene.add(new THREE.HemisphereLight(0xb9d3f0,0x21170f,2.0));
-const key=new THREE.DirectionalLight(0xffe1c0,3.2);key.position.set(3,5,4);key.castShadow=true;scene.add(key);
-const rim=new THREE.DirectionalLight(0x7ca9e8,2.4);rim.position.set(-4,2,-3);scene.add(rim);
-const wood=new THREE.MeshStandardMaterial({color:0x80502f,roughness:.48,metalness:.05});
-const woodHi=new THREE.MeshStandardMaterial({color:0xa36a3c,roughness:.42});
-const metal=new THREE.MeshStandardMaterial({color:0x252b31,roughness:.34,metalness:.82});
-const steel=new THREE.MeshStandardMaterial({color:0x626b73,roughness:.28,metalness:.9});
-const dark=new THREE.MeshStandardMaterial({color:0x11161b,roughness:.3,metalness:.78});
-const group=new THREE.Group();scene.add(group);
-function box(w,h,d,x,y,z,mat,rx=0,ry=0,rz=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
-function cyl(r1,r2,len,x,y,z,mat,axis='x'){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,32),mat);if(axis==='x')m.rotation.z=Math.PI/2;if(axis==='y')m.rotation.x=Math.PI/2;m.position.set(x,y,z);m.castShadow=true;group.add(m);return m}
-function roundedBar(a,b,r,mat){const mid=new THREE.Vector3().addVectors(a,b).multiplyScalar(.5);const dir=new THREE.Vector3().subVectors(b,a);const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,dir.length(),16),mat);m.position.copy(mid);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());group.add(m);return m}
-// All geometry is a solid, non-functional display prop.
-box(.76,.22,.24,-1.13,0,0,wood,0,0,-.08);
-box(.45,.235,.055,-1.2,.105,0,woodHi,0,0,-.08);
-box(.06,.25,.25,-.73,0,0,metal);
-box(.78,.24,.25,-.28,.015,0,metal);
-box(.73,.245,.07,-.28,.16,0,steel);
-box(.62,.235,.22,.34,.015,0,wood);
-box(.56,.245,.045,.34,.125,0,woodHi);
-cyl(.048,.048,.88,.99,.065,0,dark);
-cyl(.061,.061,.11,1.49,.065,0,steel);
-cyl(.034,.034,.58,.58,.21,0,metal);
-box(.13,.15,.19,1.13,.09,0,metal);
-box(.035,.045,.18,1.13,.245,0,steel);
-box(.17,.17,.1,.015,.19,0,metal);
-box(.20,.17,.43,-.36,-.30,0,wood,0,0,-.24);
-box(.24,.17,.30,.02,-.20,0,dark,0,0,.08);
-box(.21,.17,.42,.12,-.53,0,dark,0,0,.19);
-box(.32,.02,.12,-.30,.02,-.133,steel);
-box(.04,.23,.24,-1.50,0,0,dark);
-box(.06,.24,.24,.60,.015,0,steel);
-// Decorative loop-shaped guard, with no trigger or mechanism.
-const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-.32,-.12,.13),new THREE.Vector3(-.10,-.13,.13),new THREE.Vector3(-.08,-.29,.13),new THREE.Vector3(-.29,-.29,.13),new THREE.Vector3(-.32,-.12,.13)]);
-const guard=new THREE.Mesh(new THREE.TubeGeometry(curve,48,.014,10,false),steel);group.add(guard);
-const floor=new THREE.Mesh(new THREE.CircleGeometry(5,80),new THREE.MeshStandardMaterial({color:0x101722,roughness:.85}));floor.rotation.x=-Math.PI/2;floor.position.y=-.92;floor.receiveShadow=true;scene.add(floor);
-const grid=new THREE.GridHelper(12,24,0x29384a,0x1a2635);grid.position.y=-.915;scene.add(grid);
-const base=new THREE.Mesh(new THREE.CylinderGeometry(2.15,2.25,.12,80),new THREE.MeshStandardMaterial({color:0x182331,metalness:.55,roughness:.4}));base.position.y=-.86;scene.add(base);
-document.getElementById('plus').onclick=()=>{camera.position.multiplyScalar(.82);controls.update()};
-document.getElementById('minus').onclick=()=>{camera.position.multiplyScalar(1.22);controls.update()};
-document.getElementById('reset').onclick=()=>{camera.position.set(3.3,2.4,5.8);controls.target.set(0,0,0);controls.autoRotate=false;controls.update();document.getElementById('spin').textContent='Auto-Drehung'};
-document.getElementById('spin').onclick=()=>{controls.autoRotate=!controls.autoRotate;document.getElementById('spin').textContent=controls.autoRotate?'Drehung stoppen':'Auto-Drehung'};
-function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
-</script>
-</body></html>
+  <h1>Hallo</h1>
+</body>
+</html>
