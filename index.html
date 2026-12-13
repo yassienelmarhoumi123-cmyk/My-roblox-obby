@@ -1,24 +1,206 @@
 <!doctype html>
 <html lang="de">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Hallo</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: #f5f5f5;
-      color: #171717;
-      font-family: Arial, sans-serif;
-    }
-    h1 { font-size: clamp(3rem, 12vw, 8rem); margin: 0; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D-Ausstellungsmodell</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#101318;color:#eef2f6;font-family:Arial,Helvetica,sans-serif}
+  header{padding:22px 24px 12px;text-align:center}
+  h1{margin:0;font-size:clamp(22px,4vw,34px);letter-spacing:.04em}
+  header p{margin:8px 0 0;color:#9da8b5;font-size:14px}
+  #stage{height:min(72vh,720px);min-height:420px;margin:12px auto;width:min(1180px,96vw);border:1px solid #303844;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#303b49 0%,#171d26 58%,#0d1117 100%);position:relative}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:0 16px 22px}
+  button{border:1px solid #465363;background:#202936;color:#f5f7fa;border-radius:9px;padding:11px 16px;font-size:14px;cursor:pointer}
+  button:hover{background:#2c3949}
+  .hint{text-align:center;color:#8e9baa;font-size:13px;padding:0 15px 26px}
+  #loading{position:absolute;inset:0;display:grid;place-items:center;color:#c5ced8;font-size:14px;pointer-events:none}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
 </head>
 <body>
-  <h1>Hallo</h1>
+<header>
+  <h1>3D-Ausstellungsmodell</h1>
+  <p>Detailliertes, rein dekoratives Modell · frei drehbar und zoombar</p>
+</header>
+<div id="stage"><div id="loading">3D-Modell wird geladen …</div></div>
+<div class="controls">
+  <button id="reset">Ansicht zurücksetzen</button>
+  <button id="spin">Drehung starten</button>
+  <button id="zoomIn">＋ Vergrößern</button>
+  <button id="zoomOut">− Verkleinern</button>
+</div>
+<div class="hint">Maus ziehen = drehen · Mausrad = zoomen · Rechts ziehen = verschieben</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const stage=document.getElementById('stage');
+const loading=document.getElementById('loading');
+const scene=new THREE.Scene();
+scene.fog=new THREE.Fog(0x10151d,18,42);
+const camera=new THREE.PerspectiveCamera(38,stage.clientWidth/stage.clientHeight,.1,100);
+camera.position.set(8.8,5.2,10.5);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(stage.clientWidth,stage.clientHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+stage.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);
+controls.target.set(0,.15,0);
+controls.enableDamping=true;
+controls.dampingFactor=.06;
+controls.minDistance=5;
+controls.maxDistance=24;
+controls.maxPolarAngle=Math.PI*.88;
+
+scene.add(new THREE.HemisphereLight(0xc9dcff,0x443323,2.0));
+const key=new THREE.DirectionalLight(0xffe4c2,3.2);key.position.set(5,9,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
+const fill=new THREE.DirectionalLight(0x8db8ff,1.8);fill.position.set(-7,3,-5);scene.add(fill);
+const rim=new THREE.PointLight(0xffb66e,35,18);rim.position.set(0,4,-7);scene.add(rim);
+
+const mat=(color,metalness=0,roughness=.55)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
+const steel=mat(0x303943,.88,.3), darkSteel=mat(0x171d24,.82,.34), edgeSteel=mat(0x59636d,.8,.27);
+const wood=mat(0x75401f,.05,.43), woodLight=mat(0x9b5b2d,.04,.48), woodDark=mat(0x482716,.03,.55);
+const rubber=mat(0x171a1d,.02,.9), brass=mat(0x947342,.72,.3);
+const model=new THREE.Group();scene.add(model);
+
+function mesh(geo,material,x,y,z,rx=0,ry=0,rz=0,parent=model){
+ const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
+}
+function box(w,h,d,m,x,y,z,rx=0,ry=0,rz=0){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z,rx,ry,rz)}
+function cyl(r1,r2,len,m,x,y,z,rx=0,ry=0,rz=0,segments=32){
+ return mesh(new THREE.CylinderGeometry(r1,r2,len,segments),m,x,y,z,rx,ry,rz);
+}
+function rod(a,b,r,m,segments=16){
+ const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A);
+ const o=mesh(new THREE.CylinderGeometry(r,r,v.length(),segments),m,...A.clone().add(B).multiplyScalar(.5).toArray());
+ o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o;
+}
+function sphere(r,m,x,y,z,sx=1,sy=1,sz=1){const o=mesh(new THREE.SphereGeometry(r,20,12),m,x,y,z);o.scale.set(sx,sy,sz);return o}
+function torus(r,t,m,x,y,z,rx=0,ry=0,rz=0){return mesh(new THREE.TorusGeometry(r,t,10,40),m,x,y,z,rx,ry,rz)}
+
+// Long axis: muzzle to the left, stock to the right. All details are exterior display geometry.
+box(4.0,.62,.72,steel,-.15,.42,0);
+box(1.05,.72,.78,darkSteel,.35,.42,0);
+box(.9,.48,.76,edgeSteel,.18,.44,0);
+box(1.25,.17,.82,darkSteel,-.25,.82,0);
+box(1.05,.12,.76,steel,-.25,.94,0);
+box(.42,.12,.86,darkSteel,.95,.48,0);
+
+// Receiver side panels and decorative seams
+box(1.35,.34,.035,edgeSteel,-.05,.48,.405);
+box(1.28,.27,.018,darkSteel,-.05,.48,.428);
+box(1.15,.035,.02,steel,-.08,.59,.444);
+box(.72,.035,.02,steel,-.23,.35,.444);
+for(let x of [-.57,-.39,.31,.52]){cyl(.045,.045,.025,brass,x,.48,.455,Math.PI/2,0,0,20)}
+// Barrel and stepped muzzle assembly
+cyl(.145,.145,2.25,darkSteel,-2.95,.57,0,Math.PI/2);
+cyl(.18,.18,.28,steel,-4.18,.57,0,Math.PI/2);
+cyl(.13,.13,.22,darkSteel,-4.38,.57,0,Math.PI/2);
+cyl(.17,.17,.22,edgeSteel,-4.55,.57,0,Math.PI/2);
+cyl(.115,.115,.22,darkSteel,-4.72,.57,0,Math.PI/2);
+for(let x of [-3.75,-3.9,-4.05]) torus(.148,.018,edgeSteel,x,.57,0,0,Math.PI/2,0);
+// Gas tube and upper handguard
+box(2.15,.19,.42,darkSteel,-2.05,1.0,0);
+box(1.8,.29,.72,wood,-1.85,1.19,0);
+box(1.62,.08,.74,woodLight,-1.82,1.355,0);
+box(1.6,.06,.74,woodDark,-1.82,1.025,0);
+for(let x=-2.55;x<-.95;x+=.19){
+ box(.035,.22,.012,woodDark,x,1.19,.367);
+ box(.035,.22,.012,woodDark,x,1.19,-.367);
+}
+// Handguard bands and wood grain accents
+for(let x of [-2.72,-1.02]){
+ box(.09,.34,.78,brass,x,1.18,0);
+ box(.035,.31,.80,darkSteel,x+.06,1.18,0);
+}
+for(let i=0;i<8;i++){
+ const x=-2.48+i*.18;
+ box(.012,.012,.012,woodLight,x,1.29,.374);
+}
+// Rear stock, wood body with curved-looking layered silhouette
+box(1.75,.52,.52,wood,.95,.45,0);
+box(1.45,.42,.55,woodLight,1.55,.43,0);
+box(.42,.62,.58,woodDark,2.28,.43,0,0,0,-.08);
+box(.22,.72,.62,rubber,2.53,.42,0,0,0,-.08);
+box(.1,.62,.64,edgeSteel,2.67,.42,0,0,0,-.08);
+for(let i=0;i<5;i++){
+ const x=1.0+i*.25;
+ box(.018,.34,.012,woodDark,x,.45,.266,0,0,-.08);
+}
+// Pistol grip
+box(.42,.82,.48,wood,.42,-.22,0,0,0,-.32);
+box(.45,.16,.5,woodDark,.54,-.58,0,0,0,-.32);
+for(let i=0;i<5;i++) box(.34,.025,.014,woodLight,.43,-.23-i*.085,.247,0,0,-.32);
+// Curved trigger guard as exterior simple arch and trigger
+rod([-.02,.13,.38],[-.02,-.28,.38],.035,steel);
+rod([-.02,-.28,.38],[.52,-.28,.38],.035,steel);
+rod([.52,-.28,.38],[.52,.13,.38],.035,steel);
+rod([.22,.13,.39],[.24,-.09,.39],.028,brass);
+// Magazine: smooth curved-looking tapered outer prop
+const magShape=new THREE.Shape();
+magShape.moveTo(-.30,.24);magShape.lineTo(.30,.24);magShape.lineTo(.24,-.65);magShape.quadraticCurveTo(.18,-.82,-.04,-.88);magShape.lineTo(-.23,-.76);magShape.close();
+const magGeo=new THREE.ExtrudeGeometry(magShape,{depth:.42,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.045,bevelThickness:.045});
+mesh(magGeo,darkSteel,.12,-.38,.0,0,0,0);
+box(.52,.08,.48,steel,.12,-.22,0);
+for(let i=0;i<7;i++) box(.39,.025,.012,edgeSteel,.12,-.36-i*.075,.235,0,0,-.04);
+// Magazine side inset panels
+box(.32,.43,.018,steel,.12,-.64,.239,0,0,-.03);
+for(let i=0;i<5;i++) box(.26,.018,.02,darkSteel,.12,-.49-i*.065,.254,0,0,-.03);
+// Front sight block and protective ears
+box(.22,.42,.42,steel,-3.85,.78,0);
+rod([-3.95,.8,0],[-3.95,1.25,0],.035,edgeSteel);
+torus(.18,.035,steel,-3.95,1.25,0,Math.PI/2,0,0);
+box(.32,.12,.52,darkSteel,-3.8,1.0,0);
+// Rear sight block
+box(.42,.24,.58,steel,-.95,1.02,0);
+box(.28,.11,.45,darkSteel,-.95,1.19,0);
+box(.08,.2,.08,edgeSteel,-.95,1.32,0);
+for(let z of [-.24,.24]) box(.07,.18,.06,steel,-.95,1.27,z);
+// Side selector-like decorative plate (non-moving)
+box(.34,.13,.045,edgeSteel,.48,.65,.455,0,0,-.12);
+torus(.055,.014,brass,.55,.68,.49,Math.PI/2,0,0);
+box(.13,.04,.025,darkSteel,.55,.72,.49,0,0,-.35);
+// Rivets, pins, small screws
+for(const x of [-.52,-.25,.08,.38,.72]){
+ for(const z of [-.39,.39]){
+  cyl(.035,.035,.018,brass,x,.5,z,Math.PI/2,0,0,16);
+  box(.028,.006,.006,darkSteel,x,.5,z+(z>0?.012:-.012));
+ }
+}
+// Sling loops and sling (decorative)
+torus(.12,.025,steel,1.85,.12,.0,Math.PI/2,0,0);
+torus(.11,.022,steel,-.55,.12,0,Math.PI/2,0,0);
+rod([1.85,.02,-.08],[1.0,-.35,-.3],.025,rubber);
+rod([1.0,-.35,-.3],[-.55,.02,-.08],.025,rubber);
+
+// Floor display plinth
+const floor=mesh(new THREE.CylinderGeometry(5.8,5.8,.18,96),mat(0x202a36,.35,.38),0,-1.38,0);
+floor.receiveShadow=true;
+const ring=torus(4.8,.018,edgeSteel,0,-1.275,0);
+model.position.y=.12;
+model.rotation.y=-.12;
+
+const grid=new THREE.GridHelper(18,36,0x455366,0x273342);grid.position.y=-1.27;scene.add(grid);
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
+window.addEventListener('resize',resize);
+let spinning=false;
+document.getElementById('reset').onclick=()=>{camera.position.set(8.8,5.2,10.5);controls.target.set(0,.15,0);controls.update()};
+document.getElementById('spin').onclick=(e)=>{spinning=!spinning;e.currentTarget.textContent=spinning?'Drehung stoppen':'Drehung starten'};
+document.getElementById('zoomIn').onclick=()=>{camera.position.multiplyScalar(.86);controls.update()};
+document.getElementById('zoomOut').onclick=()=>{camera.position.multiplyScalar(1.16);controls.update()};
+loading.remove();
+function animate(){requestAnimationFrame(animate);if(spinning)model.rotation.y+=.003;controls.update();renderer.render(scene,camera)}
+animate();
+</script>
 </body>
 </html>
