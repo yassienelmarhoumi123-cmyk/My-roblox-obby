@@ -5,90 +5,94 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Chess Arena</title>
 <style>
-:root{--dark:#779556;--light:#ebecd0;--ink:#262421;--panel:#fff;--accent:#81b64c}
-*{box-sizing:border-box}body{margin:0;background:#302e2b;color:#f5f5f5;font-family:Inter,system-ui,Arial,sans-serif}
-header{height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,48px);background:#262421;border-bottom:1px solid #444}
-.brand{font-size:23px;font-weight:850;letter-spacing:.3px}.brand span{color:#9bc56a}.tag{color:#aaa;font-size:13px}
-main{max-width:1120px;margin:34px auto;padding:0 18px;display:grid;grid-template-columns:minmax(280px, min(64vw,680px)) minmax(250px,1fr);gap:26px;align-items:start}
-.board-wrap{width:100%;position:relative}.board{width:100%;aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);border-radius:5px;overflow:hidden;box-shadow:0 12px 35px #0006;touch-action:manipulation}
-.square{position:relative;display:grid;place-items:center;cursor:pointer;user-select:none;min-width:0}.light{background:var(--light)}.dark{background:var(--dark)}
-.square.selected{background:#f6f669}.square.last{background:#cdd26a}.square.hint:after{content:"";width:27%;height:27%;border-radius:50%;background:#0003;position:absolute}.square.capture:after{content:"";position:absolute;inset:5%;border:5px solid #0003;border-radius:50%}
-.piece{width:86%;height:86%;z-index:1;filter:drop-shadow(0 2px 1px #0005);pointer-events:none}.piece.white{color:#fff}.piece.black{color:#222}
-.coords{position:absolute;font-size:11px;font-weight:700;pointer-events:none}.file{bottom:2px;right:4px}.rank{top:2px;left:4px}.light .coords{color:var(--dark)}.dark .coords{color:var(--light)}
-.side{background:#262421;border-radius:9px;padding:22px;min-height:440px;box-shadow:0 8px 24px #0003}.side h1{font-size:24px;margin:0 0 7px}.sub{color:#aaa;font-size:13px;margin:0 0 22px}
-.status{background:#34322f;border-radius:7px;padding:14px;margin-bottom:18px;font-weight:650;display:flex;gap:10px;align-items:center}.dot{width:10px;height:10px;border-radius:50%;background:#9bc56a;flex:none}
-.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:20px}button{border:0;border-radius:6px;padding:12px 10px;font-weight:750;cursor:pointer;background:#45423e;color:#fff}button:hover{filter:brightness(1.15)}button.primary{background:#81b64c;color:#17220e}.moves-title{font-size:13px;color:#aaa;text-transform:uppercase;letter-spacing:1px;margin:8px 0}
-.moves{height:205px;overflow:auto;background:#34322f;border-radius:6px;padding:8px;display:grid;grid-template-columns:38px 1fr 1fr;align-content:start;gap:2px;font-size:14px}.moves div{padding:6px}.num{color:#999}.empty{color:#999;grid-column:1/-1;text-align:center;padding:20px!important}
-.tip{font-size:12px;line-height:1.6;color:#aaa;margin-top:18px}.footer{text-align:center;color:#777;font-size:12px;padding:0 16px 25px}
-@media(max-width:760px){main{grid-template-columns:1fr;max-width:600px;margin:20px auto;gap:16px}.side{min-height:0}.moves{height:140px}header{height:58px}.tag{display:none}}
+:root{color-scheme:dark;--wood:#c49a68;--light:#e8d2ad;--dark:#8b5e3c}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Georgia,serif;background:radial-gradient(ellipse at 50% 20%,#303b35 0%,#171d1b 48%,#0d1110 100%);color:#f4eadb}
+body{min-height:100vh;display:grid;place-items:center;padding:32px 16px}
+.stage{width:min(94vw,900px);display:flex;flex-direction:column;align-items:center;gap:22px}
+.brand{font-family:Arial,sans-serif;font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:#c5a77f}
+.board-frame{width:100%;padding:clamp(9px,2vw,18px);border-radius:13px;background:linear-gradient(135deg,#b98b5b,#68452e 38%,#2b1c14 72%,#9b7049);box-shadow:0 28px 65px #0009, inset 0 2px 3px #f7d8a777,inset 0 -5px 8px #120b08;transform:perspective(1200px) rotateX(2deg)}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:1px solid #21170f;box-shadow:inset 0 0 18px #24170d66}
+.square{position:relative;display:grid;place-items:center;min-width:0;overflow:visible}
+.square.light{background:linear-gradient(145deg,#f0dfc2,#d9bd94)}
+.square.dark{background:linear-gradient(145deg,#a87850,#815333)}
+.square::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 1px 1px #fff2,inset 0 -1px 2px #24160c22}
+.piece{width:86%;height:88%;position:relative;z-index:1;overflow:visible;filter:drop-shadow(0 5px 2px #25180f70) drop-shadow(0 1px 1px #0008)}
+.piece .body{stroke-width:1.15;stroke-linejoin:round}
+.white .body{fill:url(#ivory);stroke:#8d765b}
+.black .body{fill:url(#onyx);stroke:#080909}
+.white .shine{fill:#fff9e9;opacity:.7}
+.black .shine{fill:#fff;opacity:.2}
+.white .edge{stroke:#fff8e9;opacity:.8}
+.black .edge{stroke:#9b9b97;opacity:.35}
+.piece .detail{fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.white .detail{stroke:#9b8060}
+.black .detail{stroke:#090a0a}
+@media(max-width:520px){body{padding:18px 8px}.stage{width:98vw;gap:14px}.board-frame{padding:7px}.piece{width:94%;height:92%}}
 </style>
 </head>
 <body>
-<header><div class="brand">♞ <span>CHESS</span> ARENA</div><div class="tag">Dein Schachbrett. Dein nächster Zug.</div></header>
-<main>
- <section class="board-wrap"><div id="board" class="board" aria-label="Schachbrett"></div></section>
- <aside class="side">
-  <h1>Schach spielen</h1><p class="sub">Eine Partie für zwei Spieler am selben Gerät.</p>
-  <div class="status"><span class="dot"></span><span id="status">Weiß ist am Zug</span></div>
-  <div class="controls">
-   <button class="primary" id="reset">↻ Neue Partie</button><button id="flip">⇅ Brett drehen</button>
-   <button id="undo">↶ Zug zurück</button><button id="copy">FEN kopieren</button>
-  </div>
-  <div class="moves-title">Zugliste</div><div class="moves" id="moves"><div class="empty">Noch keine Züge gespielt.</div></div>
-  <p class="tip">Tippe eine Figur und danach ein Zielfeld an – oder ziehe die Figur mit der Maus. Die Züge werden auf ihre Schachregeln geprüft. Bei einem Bauernzug auf die letzte Reihe wird automatisch eine Dame gewählt.</p>
- </aside>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute">
+<defs>
+ <linearGradient id="ivory" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fffef4"/><stop offset=".28" stop-color="#e9dcc4"/><stop offset=".55" stop-color="#fff7e7"/><stop offset=".8" stop-color="#c9b394"/><stop offset="1" stop-color="#f8edda"/></linearGradient>
+ <linearGradient id="onyx" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#777b79"/><stop offset=".2" stop-color="#242827"/><stop offset=".48" stop-color="#080a0a"/><stop offset=".72" stop-color="#343837"/><stop offset="1" stop-color="#020303"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff4d8"/><stop offset=".5" stop-color="#b58a54"/><stop offset="1" stop-color="#684525"/></linearGradient>
+ <symbol id="pawn" viewBox="0 0 100 120">
+  <circle class="body" cx="50" cy="18" r="13"/><path class="shine" d="M42 10a9 9 0 0 1 12-3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  <path class="body" d="M42 33 Q44 43 39 52 L31 78 Q27 84 19 88 L17 98 Q50 108 83 98 L81 88 Q73 84 69 78 L61 52 Q56 43 58 33Z"/>
+  <path class="body" d="M14 96 Q50 104 86 96 L90 106 Q50 116 10 106Z"/><path class="edge detail" d="M20 92Q50 101 80 92M15 103Q50 112 85 103"/>
+ </symbol>
+ <symbol id="rook" viewBox="0 0 100 120">
+  <path class="body" d="M28 10H40V22H49V10H61V22H72V10H84V39H76L72 78Q70 85 82 90L86 101H14L18 90Q30 85 28 78L24 39H16V10H28Z"/>
+  <path class="body" d="M11 97Q50 105 89 97L92 108Q50 118 8 108Z"/><path class="detail" d="M25 42H75M22 86Q50 93 78 86M15 104Q50 113 85 104"/>
+  <path class="shine" d="M24 17V34H31V17M36 42L40 78" />
+ </symbol>
+ <symbol id="bishop" viewBox="0 0 100 120">
+  <path class="body" d="M50 7C64 21 70 31 66 44C63 54 57 59 59 70L70 83Q79 87 82 96H18Q21 87 30 83L41 70C43 59 37 54 34 44C30 31 36 21 50 7Z"/>
+  <path class="body" d="M13 95Q50 104 87 95L91 107Q50 118 9 107Z"/><path class="detail" d="M50 16L45 31L55 43L46 51M29 87Q50 94 71 87M16 103Q50 112 84 103"/>
+  <path class="shine" d="M42 22Q36 39 48 52" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="queen" viewBox="0 0 100 120">
+  <path class="body" d="M24 31L16 18L31 24L39 10L50 23L61 10L69 24L84 18L76 32L72 52Q68 63 63 70L68 83Q80 87 83 96H17Q20 87 32 83L37 70Q32 63 28 52Z"/>
+  <circle class="body" cx="16" cy="15" r="5"/><circle class="body" cx="39" cy="8" r="5"/><circle class="body" cx="61" cy="8" r="5"/><circle class="body" cx="84" cy="15" r="5"/><circle class="body" cx="50" cy="19" r="5"/>
+  <path class="body" d="M12 95Q50 104 88 95L92 107Q50 118 8 107Z"/><path class="detail" d="M28 49Q50 58 72 49M24 88Q50 95 76 88M15 103Q50 112 85 103"/>
+ </symbol>
+ <symbol id="king" viewBox="0 0 100 120">
+  <path class="body" d="M45 5H55V20H69V29H55V37Q59 52 63 68L70 82Q81 86 84 96H16Q19 86 30 82L37 68Q41 52 45 37V29H31V20H45Z"/>
+  <path class="body" d="M12 95Q50 104 88 95L92 107Q50 118 8 107Z"/><path class="detail" d="M50 5V28M32 25H68M27 88Q50 95 73 88M15 103Q50 112 85 103"/>
+  <path class="shine" d="M39 42Q34 61 39 71" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+ </symbol>
+ <symbol id="knight" viewBox="0 0 100 120">
+  <path class="body" d="M20 91Q26 80 31 70L24 54Q19 42 29 31L43 16L49 31L61 21L72 28L67 40Q83 51 77 68L70 84Q81 88 84 97H16Z"/>
+  <path class="body" d="M12 95Q50 104 88 95L92 107Q50 118 8 107Z"/>
+  <path class="detail" d="M35 42Q46 35 58 42M39 48L42 49M30 74Q48 82 68 73M22 102Q50 110 78 102"/>
+  <circle cx="58" cy="39" r="3" fill="#171817"/><path class="shine" d="M34 35Q40 23 48 23" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+ </symbol>
+</defs>
+</svg>
+<main class="stage">
+ <div class="brand">Chess Arena</div>
+ <div class="board-frame"><div class="board" id="board" aria-label="Schachbrett mit 3D-Figuren"></div></div>
 </main>
-<div class="footer">Chess Arena · Ein kleines Schachprojekt</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
 <script>
-const paths={
- K:'<path d="M46 9h8v13h13v8H54v10h-8V30H33v-8h13z"/><path d="M28 43q22-9 44 0l-5 12H33z"/><path d="M24 59h52l7 12H17z"/><path d="M13 75h74v9H13z"/>',
- Q:'<path d="M50 12l8 13 13-7-3 17q-18 9-36 0l-3-17 13 7z"/><circle cx="50" cy="10" r="6"/><circle cx="27" cy="19" r="5"/><circle cx="73" cy="19" r="5"/><path d="M31 43q19 8 38 0l8 15H23z"/><path d="M18 64h64l6 13H12z"/><path d="M10 80h80v7H10z"/>',
- R:'<path d="M25 14h12v10h9V14h9v10h9V14h12v25H25z"/><path d="M31 42h38l-4 18H35z"/><path d="M22 64h56l7 14H15z"/><path d="M11 81h78v7H11z"/>',
- B:'<path d="M50 9c-14 0-22 13-17 25 3 8 10 12 17 14 7-2 14-6 17-14C72 22 64 9 50 9z"/><path d="M43 13l15 25" stroke="currentColor" stroke-width="5" fill="none"/><path d="M30 50h40l7 12H23z"/><path d="M19 66h62l7 13H13z"/><path d="M10 82h80v7H10z"/>',
- N:'<path d="M28 70c2-13 2-23 9-34 7-12 18-21 34-24l8 9-9 9 8 9-10 5 5 11 10 8v9z"/><path d="M42 35l-7-8 12-4 8 8" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="62" cy="31" r="3" fill="#222"/><path d="M22 70h58l8 12H13z"/><path d="M10 84h80v7H10z"/>',
- P:'<circle cx="50" cy="23" r="13"/><path d="M39 39h22l-3 19H42z"/><path d="M30 61h40l8 16H22z"/><path d="M13 81h74v8H13z"/>'
-};
-function pieceSvg(color,type){return `<svg class="piece ${color==='w'?'white':'black'}" viewBox="0 0 100 100" aria-hidden="true"><g fill="currentColor" stroke="${color==='w'?'#777':'#080808'}" stroke-width="${color==='w'?1.5:2}" stroke-linejoin="round">${paths[type.toUpperCase()]}</g></svg>`}
-const game=new Chess();let selected=null,legal=[],flipped=false,lastMove=null;
-const boardEl=document.getElementById('board');
-function render(){
- boardEl.innerHTML='';
- const files=flipped?['h','g','f','e','d','c','b','a']:['a','b','c','d','e','f','g','h'];
- const ranks=flipped?[1,2,3,4,5,6,7,8]:[8,7,6,5,4,3,2,1];
- ranks.forEach((rank,ri)=>files.forEach((file,fi)=>{
-  const sq=file+rank,p=game.get(sq),el=document.createElement('div');
-  const light=((file.charCodeAt(0)-97)+rank)%2===0;
-  el.className='square '+(light?'light':'dark');
-  if(selected===sq)el.classList.add('selected');
-  if(lastMove&&(lastMove.from===sq||lastMove.to===sq))el.classList.add('last');
-  const move=legal.find(m=>m.to===sq);if(move)el.classList.add(p?'capture':'hint');
-  if(p)el.innerHTML=pieceSvg(p.color,p.type);
-  if(fi===0)el.insertAdjacentHTML('beforeend',`<span class="coords rank">${rank}</span>`);
-  if(ri===7)el.insertAdjacentHTML('beforeend',`<span class="coords file">${file}</span>`);
-  el.addEventListener('click',()=>tap(sq));
-  el.draggable=!!p&&p.color===game.turn();
-  el.addEventListener('dragstart',e=>{selected=sq;legal=game.moves({square:sq,verbose:true});e.dataTransfer.setData('text/plain',sq);});
-  el.addEventListener('dragover',e=>e.preventDefault());
-  el.addEventListener('drop',e=>{e.preventDefault();play(e.dataTransfer.getData('text/plain'),sq);});
-  boardEl.appendChild(el);
- }));updateInfo();
+const board=document.getElementById('board');
+const setup=[
+ ['r','n','b','q','k','b','n','r'],
+ ['p','p','p','p','p','p','p','p'],
+ ['','','','','','','',''],
+ ['','','','','','','',''],
+ ['','','','','','','',''],
+ ['','','','','','','',''],
+ ['P','P','P','P','P','P','P','P'],
+ ['R','N','B','Q','K','B','N','R']
+];
+const ids={p:'pawn',r:'rook',n:'knight',b:'bishop',q:'queen',k:'king'};
+for(let row=0;row<8;row++)for(let col=0;col<8;col++){
+ const sq=document.createElement('div');sq.className='square '+((row+col)%2===0?'light':'dark');
+ const p=setup[row][col];
+ if(p){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 100 120');svg.setAttribute('class','piece '+(p===p.toUpperCase()?'white':'black'));svg.setAttribute('aria-label',({p:'Bauer',r:'Turm',n:'Springer',b:'Läufer',q:'Dame',k:'König'})[p.toLowerCase()]);const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#'+ids[p.toLowerCase()]);svg.appendChild(use);sq.appendChild(svg)}
+ board.appendChild(sq);
 }
-function tap(sq){const p=game.get(sq);if(selected&&legal.some(m=>m.to===sq)){play(selected,sq);return}if(p&&p.color===game.turn()){selected=sq;legal=game.moves({square:sq,verbose:true})}else{selected=null;legal=[]}render()}
-function play(from,to){const result=game.move({from,to,promotion:'q'});selected=null;legal=[];if(result)lastMove={from,to};render()}
-function updateInfo(){
- let msg=game.turn()==='w'?'Weiß ist am Zug':'Schwarz ist am Zug';
- if(game.in_checkmate())msg='Schachmatt – '+(game.turn()==='w'?'Schwarz':'Weiß')+' gewinnt!';
- else if(game.in_draw())msg='Remis – die Partie ist unentschieden';else if(game.in_check())msg+=' · Schach!';
- document.getElementById('status').textContent=msg;
- const hist=game.history(),box=document.getElementById('moves');
- if(!hist.length){box.innerHTML='<div class="empty">Noch keine Züge gespielt.</div>';return}
- box.innerHTML='';for(let i=0;i<hist.length;i+=2){const n=document.createElement('div');n.className='num';n.textContent=(i/2+1)+'.';box.appendChild(n);const w=document.createElement('div');w.textContent=hist[i];box.appendChild(w);const b=document.createElement('div');b.textContent=hist[i+1]||'';box.appendChild(b)}box.scrollTop=box.scrollHeight;
-}
-document.getElementById('reset').onclick=()=>{game.reset();selected=null;legal=[];lastMove=null;render()};
-document.getElementById('flip').onclick=()=>{flipped=!flipped;render()};
-document.getElementById('undo').onclick=()=>{game.undo();selected=null;legal=[];lastMove=null;render()};
-document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(game.fen());document.getElementById('status').textContent='FEN kopiert!'}catch(e){document.getElementById('status').textContent=game.fen()}};
-render();
 </script>
-</body></html>
+</body>
+</html>
