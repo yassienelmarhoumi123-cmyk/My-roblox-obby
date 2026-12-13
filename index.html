@@ -3,207 +3,86 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10151d">
+<meta name="theme-color" content="#0b1018">
 <title>3D Studio</title>
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%;background:#0b0f14;color:#f4f6fa;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}
-body{padding:28px 16px 36px}
-header{text-align:center;margin:0 auto 18px}
-h1{font-size:clamp(26px,4vw,40px);margin:0;font-weight:750;letter-spacing:.02em}
-header p{color:#aab5c2;margin:8px 0 0}
-#stage{position:relative;width:min(1100px,100%);height:min(68vh,680px);min-height:390px;margin:0 auto;border:1px solid #344152;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#354253,#171e29 62%,#0d1219)}
-#stage canvas{display:block;width:100%;height:100%;touch-action:none}
-#loading{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#e3eaf3;background:#111923;z-index:2}
-.controls{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:16px auto 0}
-button{border:1px solid #4b5c70;border-radius:11px;background:#202c3b;color:white;padding:12px 17px;font-size:15px;cursor:pointer}
-button:hover{background:#304156}
-.hint{text-align:center;color:#9eabba;font-size:13px;margin:14px auto 0}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#0b1018;color:#f5f7fb;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+body{padding:26px 16px 38px}.wrap{max-width:1180px;margin:auto}header{text-align:center;margin:0 0 20px}
+h1{font-size:clamp(28px,4vw,42px);margin:0;letter-spacing:.02em}header p{margin:8px 0 0;color:#9eacbd}
+.viewer{position:relative;height:min(70vh,700px);min-height:400px;border:1px solid #29384a;border-radius:22px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#34465b 0%,#1a2635 48%,#0d141e 100%);box-shadow:0 24px 70px #0008}
+#view{display:block;width:100%;height:100%;touch-action:none}#status{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#e8eef6;background:#111b28;z-index:3}
+.controls{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:16px 0}
+button{border:1px solid #42536a;background:#1a2737;color:#f4f7fb;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:650;cursor:pointer}
+button:hover{background:#293b51;border-color:#7892b2}button:active{transform:translateY(1px)}
+.hint{text-align:center;color:#8f9db0;font-size:13px;margin:0}
+@media(max-width:600px){body{padding:18px 10px}.viewer{height:62vh;min-height:360px;border-radius:16px}.controls{gap:7px}button{padding:11px 13px}}
 </style>
 </head>
 <body>
-<header><h1>3D Studio</h1><p>Interaktives 3D-Ausstellungsmodell</p></header>
-<main>
-<div id="stage"><div id="loading">3D-Modell wird geladen …</div></div>
-<div class="controls">
-<button id="reset">Ansicht zurücksetzen</button><button id="spin">Drehung starten</button><button id="zoomIn">＋ Vergrößern</button><button id="zoomOut">− Verkleinern</button>
-</div>
-<p class="hint">Ziehen = drehen · Mausrad = zoomen · Rechts ziehen = verschieben</p>
+<main class="wrap">
+<header><h1>3D Studio</h1><p>Interaktive 3D-Ansicht · Drehen, bewegen und zoomen</p></header>
+<section class="viewer" aria-label="Interaktiver 3D-Modellbetrachter">
+<div id="status">3D-Modell wird geladen …</div><canvas id="view"></canvas>
+</section>
+<nav class="controls">
+<button id="reset">↺ Zurücksetzen</button><button id="spin">⏸ Drehung pausieren</button><button id="minus">− Herauszoomen</button><button id="plus">＋ Hineinzoomen</button>
+</nav>
+<p class="hint">Maus ziehen: drehen · Rechts ziehen: verschieben · Mausrad: zoomen</p>
 </main>
-<script type="module">
-(async()=>{
-const loading=document.getElementById('loading');
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.128.0/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const status=document.getElementById('status'),canvas=document.getElementById('view');
+if(!window.THREE){status.textContent='Die 3D-Bibliothek konnte nicht geladen werden. Bitte Seite neu laden.';return;}
+if(!THREE.OrbitControls){status.textContent='Die Kamerasteuerung konnte nicht geladen werden. Bitte Seite neu laden.';return;}
 try{
-const THREE=await import('https://esm.sh/three@0.160.0');
-const {OrbitControls}=await import('https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js');
-const stage=document.getElementById('stage');
-const loading=document.getElementById('loading');
-const scene=new THREE.Scene();
-scene.fog=new THREE.Fog(0x10151d,18,42);
-const camera=new THREE.PerspectiveCamera(38,stage.clientWidth/stage.clientHeight,.1,100);
-camera.position.set(8.8,5.2,10.5);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.setSize(stage.clientWidth,stage.clientHeight);
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.15;
-stage.appendChild(renderer.domElement);
-const controls=new OrbitControls(camera,renderer.domElement);
-controls.target.set(0,.15,0);
-controls.enableDamping=true;
-controls.dampingFactor=.06;
-controls.minDistance=5;
-controls.maxDistance=24;
-controls.maxPolarAngle=Math.PI*.88;
-
-scene.add(new THREE.HemisphereLight(0xc9dcff,0x443323,2.0));
-const key=new THREE.DirectionalLight(0xffe4c2,3.2);key.position.set(5,9,7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);scene.add(key);
-const fill=new THREE.DirectionalLight(0x8db8ff,1.8);fill.position.set(-7,3,-5);scene.add(fill);
-const rim=new THREE.PointLight(0xffb66e,35,18);rim.position.set(0,4,-7);scene.add(rim);
-
+const scene=new THREE.Scene();scene.background=null;
+const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(7,5,8);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0x000000,0);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const controls=new THREE.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.06;controls.target.set(0,0,0);controls.minDistance=3;controls.maxDistance=19;
+scene.add(new THREE.HemisphereLight(0xdceaff,0x303744,2.0));
+const key=new THREE.DirectionalLight(0xffffff,2.5);key.position.set(5,9,7);key.castShadow=true;scene.add(key);
+const rim=new THREE.DirectionalLight(0x6daeff,1.4);rim.position.set(-6,3,-5);scene.add(rim);
 const mat=(color,metalness=0,roughness=.55)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
-const steel=mat(0x303943,.88,.3), darkSteel=mat(0x171d24,.82,.34), edgeSteel=mat(0x59636d,.8,.27);
-const wood=mat(0x75401f,.05,.43), woodLight=mat(0x9b5b2d,.04,.48), woodDark=mat(0x482716,.03,.55);
-const rubber=mat(0x171a1d,.02,.9), brass=mat(0x947342,.72,.3);
+const metal=mat(0x252c34,.82,.3),edge=mat(0x59616a,.78,.28),wood=mat(0x75452b,.12,.58),woodLight=mat(0x9a633d,.08,.56),black=mat(0x11161d,.55,.42),brass=mat(0x9a7950,.7,.32);
 const model=new THREE.Group();scene.add(model);
-
-function mesh(geo,material,x,y,z,rx=0,ry=0,rz=0,parent=model){
- const o=new THREE.Mesh(geo,material);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;
-}
-function box(w,h,d,m,x,y,z,rx=0,ry=0,rz=0){return mesh(new THREE.BoxGeometry(w,h,d),m,x,y,z,rx,ry,rz)}
-function cyl(r1,r2,len,m,x,y,z,rx=0,ry=0,rz=0,segments=32){
- return mesh(new THREE.CylinderGeometry(r1,r2,len,segments),m,x,y,z,rx,ry,rz);
-}
-function rod(a,b,r,m,segments=16){
- const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A);
- const o=mesh(new THREE.CylinderGeometry(r,r,v.length(),segments),m,...A.clone().add(B).multiplyScalar(.5).toArray());
- o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());return o;
-}
-function sphere(r,m,x,y,z,sx=1,sy=1,sz=1){const o=mesh(new THREE.SphereGeometry(r,20,12),m,x,y,z);o.scale.set(sx,sy,sz);return o}
-function torus(r,t,m,x,y,z,rx=0,ry=0,rz=0){return mesh(new THREE.TorusGeometry(r,t,10,40),m,x,y,z,rx,ry,rz)}
-
-// Long axis: muzzle to the left, stock to the right. All details are exterior display geometry.
-box(4.0,.62,.72,steel,-.15,.42,0);
-box(1.05,.72,.78,darkSteel,.35,.42,0);
-box(.9,.48,.76,edgeSteel,.18,.44,0);
-box(1.25,.17,.82,darkSteel,-.25,.82,0);
-box(1.05,.12,.76,steel,-.25,.94,0);
-box(.42,.12,.86,darkSteel,.95,.48,0);
-
-// Receiver side panels and decorative seams
-box(1.35,.34,.035,edgeSteel,-.05,.48,.405);
-box(1.28,.27,.018,darkSteel,-.05,.48,.428);
-box(1.15,.035,.02,steel,-.08,.59,.444);
-box(.72,.035,.02,steel,-.23,.35,.444);
-for(let x of [-.57,-.39,.31,.52]){cyl(.045,.045,.025,brass,x,.48,.455,Math.PI/2,0,0,20)}
-// Barrel and stepped muzzle assembly
-cyl(.145,.145,2.25,darkSteel,-2.95,.57,0,Math.PI/2);
-cyl(.18,.18,.28,steel,-4.18,.57,0,Math.PI/2);
-cyl(.13,.13,.22,darkSteel,-4.38,.57,0,Math.PI/2);
-cyl(.17,.17,.22,edgeSteel,-4.55,.57,0,Math.PI/2);
-cyl(.115,.115,.22,darkSteel,-4.72,.57,0,Math.PI/2);
-for(let x of [-3.75,-3.9,-4.05]) torus(.148,.018,edgeSteel,x,.57,0,0,Math.PI/2,0);
-// Gas tube and upper handguard
-box(2.15,.19,.42,darkSteel,-2.05,1.0,0);
-box(1.8,.29,.72,wood,-1.85,1.19,0);
-box(1.62,.08,.74,woodLight,-1.82,1.355,0);
-box(1.6,.06,.74,woodDark,-1.82,1.025,0);
-for(let x=-2.55;x<-.95;x+=.19){
- box(.035,.22,.012,woodDark,x,1.19,.367);
- box(.035,.22,.012,woodDark,x,1.19,-.367);
-}
-// Handguard bands and wood grain accents
-for(let x of [-2.72,-1.02]){
- box(.09,.34,.78,brass,x,1.18,0);
- box(.035,.31,.80,darkSteel,x+.06,1.18,0);
-}
-for(let i=0;i<8;i++){
- const x=-2.48+i*.18;
- box(.012,.012,.012,woodLight,x,1.29,.374);
-}
-// Rear stock, wood body with curved-looking layered silhouette
-box(1.75,.52,.52,wood,.95,.45,0);
-box(1.45,.42,.55,woodLight,1.55,.43,0);
-box(.42,.62,.58,woodDark,2.28,.43,0,0,0,-.08);
-box(.22,.72,.62,rubber,2.53,.42,0,0,0,-.08);
-box(.1,.62,.64,edgeSteel,2.67,.42,0,0,0,-.08);
-for(let i=0;i<5;i++){
- const x=1.0+i*.25;
- box(.018,.34,.012,woodDark,x,.45,.266,0,0,-.08);
-}
-// Pistol grip
-box(.42,.82,.48,wood,.42,-.22,0,0,0,-.32);
-box(.45,.16,.5,woodDark,.54,-.58,0,0,0,-.32);
-for(let i=0;i<5;i++) box(.34,.025,.014,woodLight,.43,-.23-i*.085,.247,0,0,-.32);
-// Curved trigger guard as exterior simple arch and trigger
-rod([-.02,.13,.38],[-.02,-.28,.38],.035,steel);
-rod([-.02,-.28,.38],[.52,-.28,.38],.035,steel);
-rod([.52,-.28,.38],[.52,.13,.38],.035,steel);
-rod([.22,.13,.39],[.24,-.09,.39],.028,brass);
-// Magazine: smooth curved-looking tapered outer prop
-const magShape=new THREE.Shape();
-magShape.moveTo(-.30,.24);magShape.lineTo(.30,.24);magShape.lineTo(.24,-.65);magShape.quadraticCurveTo(.18,-.82,-.04,-.88);magShape.lineTo(-.23,-.76);magShape.close();
-const magGeo=new THREE.ExtrudeGeometry(magShape,{depth:.42,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.045,bevelThickness:.045});
-mesh(magGeo,darkSteel,.12,-.38,.0,0,0,0);
-box(.52,.08,.48,steel,.12,-.22,0);
-for(let i=0;i<7;i++) box(.39,.025,.012,edgeSteel,.12,-.36-i*.075,.235,0,0,-.04);
-// Magazine side inset panels
-box(.32,.43,.018,steel,.12,-.64,.239,0,0,-.03);
-for(let i=0;i<5;i++) box(.26,.018,.02,darkSteel,.12,-.49-i*.065,.254,0,0,-.03);
-// Front sight block and protective ears
-box(.22,.42,.42,steel,-3.85,.78,0);
-rod([-3.95,.8,0],[-3.95,1.25,0],.035,edgeSteel);
-torus(.18,.035,steel,-3.95,1.25,0,Math.PI/2,0,0);
-box(.32,.12,.52,darkSteel,-3.8,1.0,0);
-// Rear sight block
-box(.42,.24,.58,steel,-.95,1.02,0);
-box(.28,.11,.45,darkSteel,-.95,1.19,0);
-box(.08,.2,.08,edgeSteel,-.95,1.32,0);
-for(let z of [-.24,.24]) box(.07,.18,.06,steel,-.95,1.27,z);
-// Side selector-like decorative plate (non-moving)
-box(.34,.13,.045,edgeSteel,.48,.65,.455,0,0,-.12);
-torus(.055,.014,brass,.55,.68,.49,Math.PI/2,0,0);
-box(.13,.04,.025,darkSteel,.55,.72,.49,0,0,-.35);
-// Rivets, pins, small screws
-for(const x of [-.52,-.25,.08,.38,.72]){
- for(const z of [-.39,.39]){
-  cyl(.035,.035,.018,brass,x,.5,z,Math.PI/2,0,0,16);
-  box(.028,.006,.006,darkSteel,x,.5,z+(z>0?.012:-.012));
- }
-}
-// Sling loops and sling (decorative)
-torus(.12,.025,steel,1.85,.12,.0,Math.PI/2,0,0);
-torus(.11,.022,steel,-.55,.12,0,Math.PI/2,0,0);
-rod([1.85,.02,-.08],[1.0,-.35,-.3],.025,rubber);
-rod([1.0,-.35,-.3],[-.55,.02,-.08],.025,rubber);
-
-// Floor display plinth
-const floor=mesh(new THREE.CylinderGeometry(5.8,5.8,.18,96),mat(0x202a36,.35,.38),0,-1.38,0);
-floor.receiveShadow=true;
-const ring=torus(4.8,.018,edgeSteel,0,-1.275,0);
-model.position.y=.12;
-model.rotation.y=-.12;
-
-const grid=new THREE.GridHelper(18,36,0x455366,0x273342);grid.position.y=-1.27;scene.add(grid);
-function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}
-window.addEventListener('resize',resize);
-let spinning=false;
-document.getElementById('reset').onclick=()=>{camera.position.set(8.8,5.2,10.5);controls.target.set(0,.15,0);controls.update()};
-document.getElementById('spin').onclick=(e)=>{spinning=!spinning;e.currentTarget.textContent=spinning?'Drehung stoppen':'Drehung starten'};
-document.getElementById('zoomIn').onclick=()=>{camera.position.multiplyScalar(.86);controls.update()};
-document.getElementById('zoomOut').onclick=()=>{camera.position.multiplyScalar(1.16);controls.update()};
-loading.remove();
-function animate(){requestAnimationFrame(animate);if(spinning)model.rotation.y+=.003;controls.update();renderer.render(scene,camera)}
-animate();
-
-}catch(error){
-console.error('Fehler beim Laden des 3D-Modells:',error);
-loading.textContent='Das 3D-Modell konnte nicht geladen werden. Bitte prüfe die Internetverbindung und lade die Seite neu.';
-}
+function box(w,h,d,x,y,z,m,bevel){const g=new THREE.BoxGeometry(w,h,d);const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;model.add(o);return o;}
+function cyl(rt,rb,len,x,y,z,m,axis='x',segments=32){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,len,segments),m);o.position.set(x,y,z);if(axis==='x')o.rotation.z=Math.PI/2;if(axis==='z')o.rotation.x=Math.PI/2;o.castShadow=true;o.receiveShadow=true;model.add(o);return o;}
+function sphere(r,x,y,z,m){const o=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),m);o.position.set(x,y,z);o.castShadow=true;model.add(o);return o;}
+// Original, non-functional display prop built from primitive geometry.
+box(2.55,.48,.62,0,.1,0,metal);
+box(1.05,.38,.72,-.35,-.28,0,wood);
+box(.8,.24,.68,.85,-.23,0,black);
+box(.72,.18,.72,1.55,-.15,0,wood);
+box(.62,.72,.18,-1.72,-.04,0,wood);
+box(.16,.62,.22,-2.05,-.08,0,woodLight);
+box(.46,.22,.52,-1.05,-.34,0,wood);
+box(.28,.65,.36,.48,-.62,0,wood);
+box(.42,.12,.42,.53,-.96,0,woodLight);
+cyl(.105,.105,2.25,2.75,.18,0,metal);
+cyl(.16,.16,.32,3.98,.18,0,edge);
+cyl(.11,.11,.14,4.2,.18,0,black);
+box(.24,.18,.28,-.05,.43,0,black);
+box(.42,.08,.22,1.0,.43,0,metal);
+box(.18,.26,.18,1.08,.57,0,edge);
+box(.14,.28,.18,-1.2,.42,0,edge);
+box(.25,.08,.28,-1.2,.59,0,black);
+for(let i=0;i<5;i++){cyl(.035,.035,.04,-.78+i*.34,.36,.326,brass,'z',16);}
+for(let i=0;i<4;i++){box(.08,.035,.67,-1.4+i*.22,-.28,0,woodLight);}
+for(let i=0;i<3;i++){box(.06,.32,.67,.95+i*.18,-.21,0,edge);}
+cyl(.045,.045,.18,-.55,.14,.34,brass,'z',16);
+cyl(.045,.045,.18,.72,.14,.34,brass,'z',16);
+const floor=new THREE.Mesh(new THREE.CylinderGeometry(4.5,4.5,.18,80),mat(0x182331,.35,.55));floor.position.y=-1.38;floor.receiveShadow=true;scene.add(floor);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(3.55,.018,8,100),mat(0x6683a4,.5,.4));ring.rotation.x=Math.PI/2;ring.position.y=-1.27;scene.add(ring);
+function resize(){const r=canvas.getBoundingClientRect();renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(canvas);resize();status.style.display='none';
+let spinning=true;document.getElementById('reset').onclick=()=>{camera.position.set(7,5,8);controls.target.set(0,0,0);controls.update();};
+document.getElementById('spin').onclick=e=>{spinning=!spinning;e.currentTarget.textContent=spinning?'⏸ Drehung pausieren':'▶ Drehung starten';};
+document.getElementById('plus').onclick=()=>{camera.position.multiplyScalar(.86);controls.update();};
+document.getElementById('minus').onclick=()=>{camera.position.multiplyScalar(1.16);controls.update();};
+function animate(){requestAnimationFrame(animate);if(spinning)model.rotation.y+=.0025;controls.update();renderer.render(scene,camera);}animate();
+}catch(err){status.textContent='Beim Erstellen der 3D-Ansicht ist ein Fehler aufgetreten: '+err.message;}
 })();
 </script>
-</body>
-</html>
+</body></html>
