@@ -18,9 +18,6 @@
   .hint{text-align:center;color:#8e9baa;font-size:13px;padding:0 15px 26px}
   #loading{position:absolute;inset:0;display:grid;place-items:center;color:#c5ced8;font-size:14px;pointer-events:none}
 </style>
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
-</script>
 </head>
 <body>
 <header>
@@ -36,8 +33,17 @@
 </div>
 <div class="hint">Maus ziehen = drehen · Mausrad = zoomen · Rechts ziehen = verschieben</div>
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+(async()=>{
+let THREE, OrbitControls;
+try {
+  THREE = await import("https://esm.sh/three@0.160.0");
+  ({ OrbitControls } = await import("https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js"));
+} catch (err) {
+  const box=document.getElementById("loading");
+  box.textContent="3D konnte nicht geladen werden. Bitte Internetverbindung prüfen und Seite neu laden.";
+  console.error("3D-Ladefehler:",err);
+  return;
+}
 
 const stage=document.getElementById('stage');
 const loading=document.getElementById('loading');
@@ -201,6 +207,7 @@ document.getElementById('zoomOut').onclick=()=>{camera.position.multiplyScalar(1
 loading.remove();
 function animate(){requestAnimationFrame(animate);if(spinning)model.rotation.y+=.003;controls.update();renderer.render(scene,camera)}
 animate();
+})();
 </script>
 </body>
 </html>
