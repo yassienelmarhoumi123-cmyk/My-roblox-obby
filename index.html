@@ -3,48 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>3D-Ausstellungsmodell</title>
+<meta name="theme-color" content="#10151d">
+<title>3D Studio</title>
 <style>
-  *{box-sizing:border-box}
-  body{margin:0;background:#101318;color:#eef2f6;font-family:Arial,Helvetica,sans-serif}
-  header{padding:22px 24px 12px;text-align:center}
-  h1{margin:0;font-size:clamp(22px,4vw,34px);letter-spacing:.04em}
-  header p{margin:8px 0 0;color:#9da8b5;font-size:14px}
-  #stage{height:min(72vh,720px);min-height:420px;margin:12px auto;width:min(1180px,96vw);border:1px solid #303844;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#303b49 0%,#171d26 58%,#0d1117 100%);position:relative}
-  canvas{display:block;width:100%;height:100%;touch-action:none}
-  .controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;padding:0 16px 22px}
-  button{border:1px solid #465363;background:#202936;color:#f5f7fa;border-radius:9px;padding:11px 16px;font-size:14px;cursor:pointer}
-  button:hover{background:#2c3949}
-  .hint{text-align:center;color:#8e9baa;font-size:13px;padding:0 15px 26px}
-  #loading{position:absolute;inset:0;display:grid;place-items:center;color:#c5ced8;font-size:14px;pointer-events:none}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#0b0f14;color:#f4f6fa;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+body{padding:28px 16px 36px}
+header{text-align:center;margin:0 auto 18px}
+h1{font-size:clamp(26px,4vw,40px);margin:0;font-weight:750;letter-spacing:.02em}
+header p{color:#aab5c2;margin:8px 0 0}
+#stage{position:relative;width:min(1100px,100%);height:min(68vh,680px);min-height:390px;margin:0 auto;border:1px solid #344152;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#354253,#171e29 62%,#0d1219)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#e3eaf3;background:#111923;z-index:2}
+.controls{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin:16px auto 0}
+button{border:1px solid #4b5c70;border-radius:11px;background:#202c3b;color:white;padding:12px 17px;font-size:15px;cursor:pointer}
+button:hover{background:#304156}
+.hint{text-align:center;color:#9eabba;font-size:13px;margin:14px auto 0}
 </style>
 </head>
 <body>
-<header>
-  <h1>3D-Ausstellungsmodell</h1>
-  <p>Detailliertes, rein dekoratives Modell · frei drehbar und zoombar</p>
-</header>
+<header><h1>3D Studio</h1><p>Interaktives 3D-Ausstellungsmodell</p></header>
+<main>
 <div id="stage"><div id="loading">3D-Modell wird geladen …</div></div>
 <div class="controls">
-  <button id="reset">Ansicht zurücksetzen</button>
-  <button id="spin">Drehung starten</button>
-  <button id="zoomIn">＋ Vergrößern</button>
-  <button id="zoomOut">− Verkleinern</button>
+<button id="reset">Ansicht zurücksetzen</button><button id="spin">Drehung starten</button><button id="zoomIn">＋ Vergrößern</button><button id="zoomOut">− Verkleinern</button>
 </div>
-<div class="hint">Maus ziehen = drehen · Mausrad = zoomen · Rechts ziehen = verschieben</div>
+<p class="hint">Ziehen = drehen · Mausrad = zoomen · Rechts ziehen = verschieben</p>
+</main>
 <script type="module">
 (async()=>{
-let THREE, OrbitControls;
-try {
-  THREE = await import("https://esm.sh/three@0.160.0");
-  ({ OrbitControls } = await import("https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js"));
-} catch (err) {
-  const box=document.getElementById("loading");
-  box.textContent="3D konnte nicht geladen werden. Bitte Internetverbindung prüfen und Seite neu laden.";
-  console.error("3D-Ladefehler:",err);
-  return;
-}
-
+const loading=document.getElementById('loading');
+try{
+const THREE=await import('https://esm.sh/three@0.160.0');
+const {OrbitControls}=await import('https://esm.sh/three@0.160.0/examples/jsm/controls/OrbitControls.js');
 const stage=document.getElementById('stage');
 const loading=document.getElementById('loading');
 const scene=new THREE.Scene();
@@ -207,6 +198,11 @@ document.getElementById('zoomOut').onclick=()=>{camera.position.multiplyScalar(1
 loading.remove();
 function animate(){requestAnimationFrame(animate);if(spinning)model.rotation.y+=.003;controls.update();renderer.render(scene,camera)}
 animate();
+
+}catch(error){
+console.error('Fehler beim Laden des 3D-Modells:',error);
+loading.textContent='Das 3D-Modell konnte nicht geladen werden. Bitte prüfe die Internetverbindung und lade die Seite neu.';
+}
 })();
 </script>
 </body>
