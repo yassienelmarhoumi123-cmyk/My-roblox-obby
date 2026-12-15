@@ -637,7 +637,7 @@ $('ov').style.overflow='auto';$('ov').style.justifyContent='safe center';
 function fpsTick(dt){fpsN++;if((fpsT+=dt)>=1){fpsBox.textContent=Math.round(fpsN/fpsT)+' FPS';fpsT=fpsN=0}}
 apply();refresh();
 
-const net={peer:null,host:false,conns:[],hostConn:null,id:'',room:'',n:'Voltläufer'+(10+Math.random()*89|0),c:Math.random()*6|0,pl:{},last:{},msg:'Nicht verbunden'};
+const net={peer:null,host:false,conns:[],hostConn:null,id:'',room:'',n:'Voltläufer'+(10+Math.random()*89|0),c:0,pvp:false,kills:{},imm:0,pl:{},last:{},msg:'Nicht verbunden'};
 const nets=document.createElement('div');nets.style.cssText='position:fixed;inset:0;display:none;overflow:auto;background:#0d0724f5;padding:24px 12px;text-align:center';document.body.append(nets);
 const roomBox=document.createElement('div');roomBox.className='h';roomBox.style.cssText='right:18px;top:70px;text-align:right;font-size:15px;line-height:1.5';document.body.insertBefore(roomBox,$('ov'));
 const nh=document.createElement('h2');nh.textContent='Mehrspieler';nets.append(nh);
@@ -646,51 +646,59 @@ const status=document.createElement('p');status.style.cssText='margin:10px auto'
 const cin=document.createElement('input');cin.maxLength=4;cin.placeholder='CODE';cin.style.cssText='font-size:22px;padding:10px;margin:6px;width:110px;text-align:center;text-transform:uppercase';
 function nb(t,fn,css){const b=document.createElement('button');b.textContent=t;b.style.cssText='margin:6px;padding:12px 20px;font-size:17px;'+(css||'');b.onclick=()=>{b.blur();fn()};nets.append(b);return b}
 nb('Raum erstellen',()=>hostRoom(),'background:#ffc928');nets.append(document.createElement('br'));nets.append(cin);nb('Beitreten',()=>joinRoom(cin.value.trim().toUpperCase()),'background:#fff');nets.append(document.createElement('br'));nets.append(status);
-nb('Raum verlassen',()=>leave());nb('Zurück',()=>nets.style.display='none');
-const mpb=document.createElement('button');mpb.textContent='Mehrspieler';mpb.style.cssText='margin-top:12px;background:#40ffd0';$('ov').append(mpb);mpb.onclick=()=>{mpb.blur();nets.style.display='block';info2()};
+const pvpB=nb('PvP-Modus: Aus',()=>{if(!net.host)return say2('Nur der Host kann den PvP-Modus umschalten.');net.pvp=!net.pvp;if(net.pvp)net.kills={};pvpB.textContent='PvP-Modus: '+(net.pvp?'An':'Aus')},'background:#ff6a5a');nb('Raum verlassen',()=>leave());nb('Zurück',()=>nets.style.display='none');
+const mpb=document.createElement('button');mpb.textContent='Mehrspieler';mpb.style.cssText='margin-top:12px;background:#40ffd0';$('ov').append(mpb);mpb.onclick=()=>{mpb.blur();pvpB.textContent='PvP-Modus: '+(net.pvp?'An':'Aus');nets.style.display='block';info2()};
 function info2(){status.innerHTML=net.msg+(net.room?'<br><b style=font-size:30px;letter-spacing:6px>'+net.room+'</b><br>Mitspieler: '+Object.values(net.pl).map(p=>p.n).join(', '):'')}
 function say2(m){net.msg=m;info2()}
 const CH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-function mine(){const r=v=>+v.toFixed(1);return{id:net.id,n:net.n,c:net.c,x:r(P.pos.x),y:r(P.pos.y),z:r(P.pos.z),vx:r(P.vel.x),vz:r(P.vel.z),g:P.ground?1:0,a:anchor?[r(anchor.x),r(anchor.y),r(anchor.z)]:0,w:weapon,f:fire||keys.KeyF?1:0}}
-function leave(){try{net.peer&&net.peer.destroy()}catch(e){}net.peer=null;net.host=false;net.conns=[];net.hostConn=null;net.room='';net.last={};for(const id in net.pl)drop(id);say2('Nicht verbunden')}
+function mine(){const r=v=>+v.toFixed(1);return{id:net.id,n:net.n,c:net.c,x:r(P.pos.x),y:r(P.pos.y),z:r(P.pos.z),vx:r(P.vel.x),vz:r(P.vel.z),g:P.ground?1:0,a:anchor?[r(anchor.x),r(anchor.y),r(anchor.z)]:0,w:weapon,f:fire||keys.KeyF?1:0,h:P.hp|0}}
+function leave(){try{net.peer&&net.peer.destroy()}catch(e){}net.peer=null;net.c=0;skinHero(hero,0);net.pvp=false;net.kills={};net.host=false;net.conns=[];net.hostConn=null;net.room='';net.last={};for(const id in net.pl)drop(id);say2('Nicht verbunden')}
 function need(){if(typeof Peer==='undefined'){say2('Netzwerk-Bibliothek nicht geladen. Mehrspieler funktioniert nur auf deiner Website (nicht im Vorschaufenster).');return false}net.n=(nin.value||net.n).slice(0,14);return true}
 function hostRoom(tries=0){if(!need())return;leave();const code=Array.from({length:4},()=>CH[Math.random()*CH.length|0]).join('');say2('Raum wird erstellt …');
 const p=new Peer('voltlaeufer-'+code);net.peer=p;p.on('open',id=>{net.id=id;net.host=true;net.room=code;say2('Raum bereit. Gib diesen Code weiter, dann auf „Losschwingen“ tippen.')});
 p.on('error',e=>{if(e.type=='unavailable-id'&&tries<5)hostRoom(tries+1);else say2('Fehler: '+e.type)});
-p.on('connection',c=>{if(net.conns.length>=5){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}net.conns.push(c);
-c.on('data',d=>{if(d.t=='p'){d.s.id=c.peer;net.last[c.peer]=d.s;netApply(d.s)}else if(d.t=='s'){shotIn(d);for(const o of net.conns)if(o!==c&&o.open)o.send(d)}});
+p.on('connection',c=>{if(net.conns.length>=5){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}net.conns.push(c);c.col=1+(net.conns.length-1)%3;c.on('open',()=>c.send({t:'c',c:c.col}));
+c.on('data',d=>{if(d.t=='p'){d.s.id=c.peer;d.s.c=c.col;net.last[c.peer]=d.s;netApply(d.s)}else if(d.t=='s'){shotIn(d);for(const o of net.conns)if(o!==c&&o.open)o.send(d)}else if(d.t=='d')addKill(d.by)});
 c.on('close',()=>{net.conns=net.conns.filter(x=>x!==c);delete net.last[c.peer];drop(c.peer);info2()})})}
 function joinRoom(code){if(!need())return;if(code.length!=4)return say2('Bitte den 4-stelligen Code eingeben.');leave();say2('Verbinde …');
 const p=new Peer();net.peer=p;p.on('open',id=>{net.id=id;const c=p.connect('voltlaeufer-'+code);net.hostConn=c;
 const t=setTimeout(()=>{if(!c.open){say2('Raum nicht gefunden oder Verbindung blockiert.');leave()}},12000);
 c.on('open',()=>{clearTimeout(t);net.room=code;say2('Verbunden! Auf „Losschwingen“ tippen.')});
-c.on('data',d=>{if(d.t=='a')for(const s of d.l){if(s.id!=net.id)netApply(s)}else if(d.t=='s')shotIn(d);else if(d.t=='full'){say2('Der Raum ist voll.');leave()}});
+c.on('data',d=>{if(d.t=='a'){net.pvp=!!d.pvp;net.kills=d.k||{};for(const s of d.l){if(s.id!=net.id)netApply(s)}}else if(d.t=='c'){net.c=d.c;skinHero(hero,d.c)}else if(d.t=='s')shotIn(d);else if(d.t=='full'){say2('Der Raum ist voll.');leave()}});
 c.on('close',()=>{say2('Der Host hat den Raum verlassen.');leave()})});p.on('error',e=>say2(e.type=='peer-unavailable'?'Raum nicht gefunden.':'Fehler: '+e.type))}
 const tints=[[0xe63946,0x4a2416],[0x2a9d8f,0x1a1412],[0xf4a261,0xe0a640],[0x6a4c93,0x8a3a1a],[0x1d6fd0,0x1a1412],[0x4a8c3a,0x4a2416]];
 function tagTex(n){return new T.SpriteMaterial({map:cv(256,64,g=>{g.fillStyle='#000a';g.fillRect(0,8,256,48);g.fillStyle='#fff';g.font='bold 30px system-ui';g.textAlign='center';g.fillText(n,128,44)}),depthTest:false,transparent:true})}
-function netApply(s){let p=net.pl[s.id];if(!p){const h=makeHero(),g=h.g,tag=new T.Sprite(tagTex(s.n));tag.scale.set(4,1,1);tag.position.y=3.1;g.add(tag);g.position.set(s.x,s.y,s.z);scene.add(g);p=net.pl[s.id]={g,h,n:s.n,cd:cord(.09,0xffffff,1),face:0,ph:0};info2()}
-Object.assign(p,{tx:s.x,ty:s.y,tz:s.z,vx:s.vx,vz:s.vz,gr:s.g,a:s.a,w:s.w,f:s.f,seen:performance.now()})}
+function netApply(s){let p=net.pl[s.id];if(!p){const h=makeHero(s.c),g=h.g,tag=new T.Sprite(tagTex(s.n));tag.scale.set(4,1,1);tag.position.y=3.1;g.add(tag);g.position.set(s.x,s.y,s.z);scene.add(g);p=net.pl[s.id]={g,h,tag,n:s.n,hp:100,tg:100,cd:cord(.09,0xffffff,1),face:0,ph:0};info2()}
+Object.assign(p,{hp:s.h==null?100:s.h,tx:s.x,ty:s.y,tz:s.z,vx:s.vx,vz:s.vz,gr:s.g,a:s.a,w:s.w,f:s.f,seen:performance.now()})}
 function drop(id){const p=net.pl[id];if(!p)return;scene.remove(p.g);scene.remove(p.cd);delete net.pl[id]}
-function shotIn(d){const w=W[d.w],from=V(...d.p),v=V(...d.v),m=orb(from,w.c,1);m.scale.set(w.boom?.8:.18,w.boom?.8:.18,w.boom?2:3);m.lookAt(from.clone().add(v));shots.push({m,v,life:1.8,w});flash(from,w.c,3,.1)}
-const shoot1=shoot;shoot=function(){const n0=shots.length;shoot1();if(shots.length>n0&&net.room){const b=shots[shots.length-1],d={t:'s',w:weapon,p:[b.m.position.x,b.m.position.y,b.m.position.z].map(v=>+v.toFixed(1)),v:[b.v.x,b.v.y,b.v.z].map(v=>+v.toFixed(1))};if(net.host){for(const c of net.conns)if(c.open)c.send(d)}else if(net.hostConn&&net.hostConn.open)net.hostConn.send(d)}};
-setInterval(()=>{if(!run||!net.room)return;const me=mine();if(net.host){const l=[me,...Object.values(net.last)];for(const c of net.conns)if(c.open)c.send({t:'a',l})}else if(net.hostConn&&net.hostConn.open)net.hostConn.send({t:'p',s:me})},70);
+function shotIn(d){const w=W[d.w],from=V(...d.p),v=V(...d.v),m=orb(from,w.c,1);m.scale.set(w.boom?.8:.18,w.boom?.8:.18,w.boom?2:3);m.lookAt(from.clone().add(v));shots.push({m,v,life:1.8,w,pv:1,o:d.o});flash(from,w.c,3,.1)}
+const shoot1=shoot;shoot=function(){const n0=shots.length;shoot1();if(shots.length>n0&&net.room){const b=shots[shots.length-1],d={t:'s',o:net.id,w:weapon,p:[b.m.position.x,b.m.position.y,b.m.position.z].map(v=>+v.toFixed(1)),v:[b.v.x,b.v.y,b.v.z].map(v=>+v.toFixed(1))};if(net.host){for(const c of net.conns)if(c.open)c.send(d)}else if(net.hostConn&&net.hostConn.open)net.hostConn.send(d)}};
+setInterval(()=>{if(!run||!net.room)return;const me=mine();if(net.host){const l=[me,...Object.values(net.last)];for(const c of net.conns)if(c.open)c.send({t:'a',l,pvp:net.pvp,k:net.kills})}else if(net.hostConn&&net.hostConn.open)net.hostConn.send({t:'p',s:me})},70);
 
-const blueMap=new Map();function toBlue(m){if(Array.isArray(m))return m.map(toBlue);if(blueMap.has(m))return blueMap.get(m);let n=m;const c=m.color;if(c&&c.r>.45&&c.g<.2&&c.b<.3){n=m.clone();n.color.setRGB(c.b,c.g,c.r);if(m.emissive&&m.emissive.setRGB)n.emissive.setRGB(m.emissive.b,m.emissive.g,m.emissive.r)}blueMap.set(m,n);return n}
-function makeHero(){const g=hero.clone(true);g.position.set(0,0,0);g.rotation.set(0,0,0);const lights=[];g.traverse(o=>{if(o.isLight)lights.push(o)});lights.forEach(o=>o.parent.remove(o));
-const [aL,aR,lL,lR]=[armL,armR,legL,legR].map(o=>g.children[hero.children.indexOf(o)]);for(const o of[aL,aR,lL,lR])o.k=o.children.find(c=>c.isGroup);
-let capeGeo=null;g.traverse(o=>{if(!o.isMesh)return;if(o.geometry===capeGeo0){capeGeo=o.geometry=capeGeo0.clone()}o.material=toBlue(o.material)});
+const m0=new WeakMap(),rc=[null,new Map(),new Map(),new Map()];
+function recolor(m,c){if(Array.isArray(m))return m.map(x=>recolor(x,c));if(!c)return m;const ch=rc[c];if(ch.has(m))return ch.get(m);let n=m;const k=m.color;if(k&&k.r>.45&&k.g<.2&&k.b<.3){n=m.clone();const sw=x=>c==1?[x.b,x.g,x.r]:c==2?[x.g,x.r,x.b]:[x.r*.62,x.g,x.r];n.color.setRGB(...sw(k));const e=m.emissive;if(e&&e.setRGB)n.emissive.setRGB(...sw(e))}ch.set(m,n);return n}
+function skinHero(root,c){root.traverse(o=>{if(!o.isMesh)return;if(!m0.has(o))m0.set(o,o.material);o.material=recolor(m0.get(o),c)})}
+function makeHero(c){const g=hero.clone(true);g.position.set(0,0,0);g.rotation.set(0,0,0);const lights=[];g.traverse(o=>{if(o.isLight)lights.push(o)});lights.forEach(o=>o.parent.remove(o));
+const hm=[],cm=[];hero.traverse(o=>{if(o.isMesh)hm.push(o)});g.traverse(o=>{if(o.isMesh)cm.push(o)});cm.forEach((o,i)=>{if(hm[i])m0.set(o,m0.get(hm[i])||hm[i].material)});
+const [aL,aR,lL,lR]=[armL,armR,legL,legR].map(o=>g.children[hero.children.indexOf(o)]);for(const o of[aL,aR,lL,lR])o.k=o.children.find(q=>q.isGroup);
+let capeGeo=null;g.traverse(o=>{if(o.isMesh&&o.geometry===capeGeo0)capeGeo=o.geometry=capeGeo0.clone()});skinHero(g,c||1);
 return{g,aL,aR,lL,lR,capeGeo}}
 const capeGeo0=capeGeo;
 function flutter2(geo,sp,tt){if(!geo)return;const p=geo.attributes.position,a=Math.min(1.4,.2+sp*.025),amp=.06+Math.min(.25,sp*.006);for(let j=0;j<=10;j++)for(let i=0;i<=8;i++){const v=j/10,L=v*(2.1-(j==10?jag[i]:0)),w=Math.sin(tt*(6+sp*.2)-v*7+i*.8)*amp*v;p.setXYZ(j*9+i,(i/8-.5)*(.85+v*.7),.8-L*Math.cos(a),-.26-L*Math.sin(a)-w)}p.needsUpdate=true;geo.computeVertexNormals()}
-function netStep(dt){const now=performance.now(),k=Math.min(1,dt*10);for(const id in net.pl){const p=net.pl[id];if(now-p.seen>5000){drop(id);continue}
-const g=p.g,sp=Math.hypot(p.vx,p.vz);g.position.x+=(p.tx-g.position.x)*k;g.position.z+=(p.tz-g.position.z)*k;g.position.y+=(p.ty-g.position.y)*k;
+function addKill(by){net.kills[by]=(net.kills[by]||0)+1}
+function died(by){if(net.host)addKill(by);else if(net.hostConn&&net.hostConn.open)net.hostConn.send({t:'d',by})}
+function netStep(dt){if(net.imm>0)net.imm-=dt;
+if(net.pvp&&net.room)for(let i=shots.length;i--;){const s=shots[i];if(!s.pv)continue;const b=s.m.position;if(net.imm<=0&&s.o!==net.id&&near(s.prev||b,b,P.pos)<2){P.hp-=[8,22,38][W.indexOf(s.w)]||8;shake=.5;hurtFx.style.opacity=1;flash(P.pos,0xff3040,4,.2);scene.remove(s.m);shots.splice(i,1);if(P.hp<=0){net.imm=2.5;died(s.o)}continue}s.prev=b.clone()}
+const now=performance.now(),k=Math.min(1,dt*10);for(const id in net.pl){const p=net.pl[id];if(now-p.seen>5000){drop(id);continue}
+const g=p.g,sp=Math.hypot(p.vx,p.vz);if(net.pvp){const q=Math.ceil((p.hp==null?100:p.hp)/10)*10;if(p.tg!==q){p.tg=q;p.tag.material=tagTex(p.n+' · '+q+' LP')}}else if(p.tg!==-1){p.tg=-1;p.tag.material=tagTex(p.n)}g.position.x+=(p.tx-g.position.x)*k;g.position.z+=(p.tz-g.position.z)*k;g.position.y+=(p.ty-g.position.y)*k;
 if(sp>3){let d=Math.atan2(p.vx,p.vz)-g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.rotation.y+=d*k}
 const h=p.h;g.rotation.order='YXZ';g.rotation.x+=((p.gr?0:Math.min(1.1,sp*.02))-g.rotation.x)*k;
 if(p.gr){p.ph+=dt*Math.min(14,sp*.9);const w=sp>2?Math.sin(p.ph)*.9:0;h.lL.rotation.x=w;h.lR.rotation.x=-w;h.aL.rotation.set(-w,0,.12);h.aR.rotation.set(w,0,-.12);h.lL.k.rotation.x=Math.max(0,-w);h.lR.k.rotation.x=Math.max(0,w)}
 else{h.aL.rotation.set(.6,0,.35);h.aR.rotation.set(p.a?-2.6:.6,0,-.2);h.lL.rotation.x=-.7;h.lR.rotation.x=.45;h.lL.k.rotation.x=1.1;h.lR.k.rotation.x=.5}
 if(p.f)h.aL.rotation.set(-1.5,0,0);flutter2(h.capeGeo,sp,now/1000);
 p.cd.visible=!!p.a;if(p.a){g.updateMatrixWorld(true);const a=p.h.aR.localToWorld(V(0,-1.2,0)),d=V(...p.a).sub(a);p.cd.position.copy(a).addScaledVector(d,.5);p.cd.scale.set(1,d.length(),1);p.cd.quaternion.setFromUnitVectors(UP,d.normalize())}}
-const names=Object.values(net.pl).map(p=>p.n);roomBox.innerHTML=net.room?'Raum <b>'+net.room+'</b><br>'+[net.n+' (du)',...names].join('<br>'):''}
+const row=(n,id)=>n+(net.pvp?' – '+(net.kills[id]||0)+' Abschüsse':'');
+roomBox.innerHTML=net.room?'Raum <b>'+net.room+'</b>'+(net.pvp?' · <span style=color:#ff6a5a>PvP</span>':'')+'<br>'+[row(net.n+' (du)',net.id),...Object.keys(net.pl).map(id=>row(net.pl[id].n,id))].join('<br>'):''}
 seeded=false;
 let last=performance.now();
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,Math.max(0,((now||last)-last)/1000));last=now||last;if(showFps)fpsTick(dt);
