@@ -170,6 +170,7 @@ function mpNewCode(){return 'VOLT'+Math.floor(100000+Math.random()*900000)}
 function mpSetCode(code){mpRoom.value=code;mpCode.textContent=code}
 mpSetCode(mpNewCode());
 let mpPeer=null,mpHost=false,mpConn=null,mpPeers={},mpPlayers={},mpSendClock=0,mpLoading=null;
+function mpPeerOptions(){return {debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],sdpSemantics:'unified-plan'}}}
 const mpRoomId=()=>('volt-'+mpRoom.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,20));
 function mpSay(s){mpStatus.textContent=s}
 function mpEnsurePeer(){
@@ -227,7 +228,7 @@ function mpAttachHostConnection(conn){
   mpSetPlayer(conn.peer,mpPeers[conn.peer].state);mpBroadcast();
  });
  conn.on('close',()=>{delete mpPeers[conn.peer];if(mpPlayers[conn.peer]){scene.remove(mpPlayers[conn.peer].group);delete mpPlayers[conn.peer]}mpBroadcast();mpSay('Ein Mitspieler hat den Raum verlassen.')});
- conn.on('error',()=>mpSay('Verbindung zu einem Mitspieler unterbrochen.'));
+ conn.on('error',e=>mpSay('Verbindungsfehler beim Mitspieler: '+(e&&e.type||'unbekannt')));
  conn.on('open',()=>{mpSay('Mitspieler verbunden ('+Object.keys(mpPeers).length+'/8).');mpBroadcast()});
 }
 function mpStop(){
@@ -241,7 +242,7 @@ async function mpStartHost(){
  if(!await mpEnsurePeer()){mpSay('Multiplayer-Bibliothek nicht erreichbar. Bitte Internetverbindung oder Werbe-/Scriptblocker prüfen.');return}
  mpSay('Party wird erstellt …');
  try{
-  mpPeer=new Peer(id);
+  mpPeer=new Peer(id,mpPeerOptions());
   mpPeer.on('open',()=>{mpSay('Party ist OFFEN! Teile den Code '+mpRoom.value+' mit deinen Freunden.')});
   mpPeer.on('connection',mpAttachHostConnection);
   mpPeer.on('disconnected',()=>mpSay('Verbindung zum Signaldienst getrennt. Bitte Raum neu erstellen.'));
@@ -257,13 +258,13 @@ async function mpStartJoin(){
  if(!await mpEnsurePeer()){mpSay('Multiplayer-Bibliothek nicht erreichbar. Bitte Internetverbindung oder Scriptblocker prüfen.');return}
  mpSay('Suche Party '+mpRoom.value.toUpperCase()+' …');
  try{
-  mpPeer=new Peer();
+  mpPeer=new Peer(mpPeerOptions());
   mpPeer.on('open',()=>{
    mpConn=mpPeer.connect(id,{reliable:true,serialization:'json'});
    mpConn.on('open',()=>{mpSay('Verbunden! Du bist in der Party.');const q=mpLocal();mpConn.send({type:'state',p:q.p,y:q.y})});
    mpConn.on('data',data=>{if(data&&data.type==='players')mpApplyStates(data.players)});
    mpConn.on('close',()=>mpSay('Verbindung getrennt. Prüfe, ob der Host noch in der Party ist.'));
-   mpConn.on('error',()=>mpSay('Verbindung fehlgeschlagen. Party-Code und Internet prüfen.'));
+   mpConn.on('error',e=>mpSay('Verbindung fehlgeschlagen: '+(e&&e.type||'Netzwerk prüfen')));
   });
   mpPeer.on('error',e=>mpSay(e.type==='peer-unavailable'?'Party nicht gefunden. Prüfe den Code und ob der Host die Party erstellt hat.':'Netzwerkfehler: '+e.type));
  }catch(e){mpSay('Beitritt fehlgeschlagen: '+(e.message||'unbekannter Fehler'))}
