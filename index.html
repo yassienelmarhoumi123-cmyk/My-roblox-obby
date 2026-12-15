@@ -32,9 +32,10 @@ button{font:700 20px system-ui;padding:14px 40px;background:#b6ff3b;color:#140c2
 An Hauswänden mit <b>W</b> hochlaufen. <b>P</b> pausiert.<br><b>R</b> Salto in der Luft · <b>M</b> Musik an/aus · <b>K</b> große Karte · <b>E</b> Sturmmodus · goldene Ringe geben Boost</p>
 <button id="go">Losschwingen</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
-const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),R=Math.random,$=id=>document.getElementById(id);
+let seeded=true,seedS=20261215;const rng=()=>{seedS|=0;seedS=seedS+0x6D2B79F5|0;let t=Math.imul(seedS^seedS>>>15,1|seedS);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),R=()=>seeded?rng():Math.random(),$=id=>document.getElementById(id);
 const ren=new T.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.shadowMap.type=T.PCFSoftShadowMap;
 ren.shadowMap.enabled=true;document.body.prepend(ren.domElement);
 const scene=new T.Scene();scene.fog=new T.Fog(0xbcd6ee,300,1500);
@@ -155,134 +156,6 @@ for(let i=0;i<9;i++){const a=i*.7,x=Math.sin(a)*.17,z=Math.cos(a)*.15-.03;lock([
 const ink=new T.MeshBasicMaterial({color:0x08060a,side:T.BackSide}),ms=[];hero.traverse(o=>{if(o.isMesh&&o!=cape&&!o.userData.ni)ms.push(o)});ms.forEach(o=>{const e=new T.Mesh(o.geometry,ink);e.scale.setScalar(1.07);o.add(e)});
 for(const[c,i,y,z]of[[0xfff0e0,.5,1.5,2.5],[0xff3040,1.2,1.5,-2]]){const l=new T.PointLight(c,i,6);l.position.set(0,y,z);hero.add(l)}
 scene.add(hero);
-
-/* VOLTLÄUFER_MULTIPLAYER_V3: automatischer Party-Code + CDN-Fallback; Original-Spiel bleibt unverändert */
-const mpStyle=document.createElement('style');
-mpStyle.textContent='#mpToggle{position:fixed;z-index:10001;right:14px;top:58px;padding:8px 13px;font-size:14px;background:#b6ff3b;color:#140c2e;border:0;border-radius:8px}#mpPanel{position:fixed;z-index:10002;right:14px;top:104px;width:min(310px,calc(100vw - 28px));box-sizing:border-box;padding:14px;background:#100a26f5;border:1px solid #b6ff3b;border-radius:12px;color:white;display:none;box-shadow:0 10px 35px #0009}#mpPanel input{box-sizing:border-box;width:100%;margin:8px 0;padding:10px;border-radius:6px;border:1px solid #888;font:16px system-ui}#mpPanel button{font-size:14px;padding:9px 12px;margin:3px;background:#b6ff3b}#mpStatus{font-size:12px;line-height:1.5;color:#d7ffc0;min-height:38px;margin-top:8px}#mpCode{font-size:20px;letter-spacing:2px;font-weight:800;color:#b6ff3b;text-align:center;padding:8px;border:1px dashed #b6ff3b;border-radius:8px;margin:8px 0}';
-document.head.append(mpStyle);
-const mpToggle=document.createElement('button');mpToggle.id='mpToggle';mpToggle.textContent='👥 Multiplayer';
-const mpPanel=document.createElement('div');mpPanel.id='mpPanel';
-mpPanel.innerHTML='<b>VOLTLÄUFER · PARTY</b><div style="font-size:12px;color:#ddd;margin-top:5px">Dein Party-Code</div><div id="mpCode">WIRD ERSTELLT</div><input id="mpRoom" maxlength="20" autocomplete="off" placeholder="Party-Code eingeben"><div><button id="mpHost">Raum erstellen</button><button id="mpJoin">Beitreten</button><button id="mpCopy">Code kopieren</button><button id="mpLeave" style="background:#ddd;color:#222">Trennen</button></div><div id="mpStatus">Der Code wird automatisch erstellt. Teile ihn mit deinem Freund.</div>';
-document.body.append(mpToggle,mpPanel);
-mpToggle.onclick=()=>{mpPanel.style.display=mpPanel.style.display==='block'?'none':'block'};
-const mpStatus=document.getElementById('mpStatus'),mpRoom=document.getElementById('mpRoom'),mpCode=document.getElementById('mpCode');
-function mpNewCode(){return 'VOLT'+Math.floor(100000+Math.random()*900000)}
-function mpSetCode(code){mpRoom.value=code;mpCode.textContent=code}
-mpSetCode(mpNewCode());
-let mpPeer=null,mpHost=false,mpConn=null,mpPeers={},mpPlayers={},mpSendClock=0,mpLoading=null;
-function mpPeerOptions(){return {debug:1,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'}],sdpSemantics:'unified-plan'}}}
-const mpRoomId=()=>('volt-'+mpRoom.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,20));
-function mpSay(s){mpStatus.textContent=s}
-function mpEnsurePeer(){
- if(window.Peer)return Promise.resolve(true);
- if(mpLoading)return mpLoading;
- mpLoading=(async()=>{
-  const urls=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'];
-  for(const url of urls){
-   const ok=await new Promise(resolve=>{
-    const sc=document.createElement('script');sc.src=url;sc.async=true;
-    sc.onload=()=>resolve(!!window.Peer);sc.onerror=()=>resolve(false);
-    document.head.appendChild(sc);
-   });
-   if(ok)return true;
-  }
-  return false;
- })().finally(()=>{mpLoading=null});
- return mpLoading;
-}
-function mpAvatar(id){
- let a=mpPlayers[id];if(a)return a;
- const g=hero.clone(true);g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
- g.position.set(0,-10000,0);scene.add(g);
- a=mpPlayers[id]={group:g,target:new T.Vector3(),yaw:0,last:performance.now()};
- return a;
-}
-function mpSetPlayer(id,s){
- if(!s||!Array.isArray(s.p)||s.p.length!==3||!s.p.every(Number.isFinite))return;
- const a=mpAvatar(id);a.target.set(s.p[0],s.p[1],s.p[2]);a.yaw=Number(s.y)||0;a.last=performance.now();
-}
-function mpApplyStates(states){
- if(!states||typeof states!=='object')return;
- const alive=new Set();
- for(const id of Object.keys(states)){
-  if((mpHost&&id==='HOST')||(!mpHost&&id===mpPeer?.id))continue;
-  const s=states[id];if(!s||!Array.isArray(s.p)||s.p.length!==3||!s.p.every(Number.isFinite))continue;
-  alive.add(id);mpSetPlayer(id,s);
- }
- for(const id of Object.keys(mpPlayers))if(!alive.has(id)&&performance.now()-mpPlayers[id].last>7000){scene.remove(mpPlayers[id].group);delete mpPlayers[id]}
-}
-function mpLocal(){return {p:[P.pos.x,P.pos.y,P.pos.z],y:yaw}}
-function mpBroadcast(){
- const states={HOST:mpLocal()};
- for(const id of Object.keys(mpPeers))if(mpPeers[id].state)states[id]=mpPeers[id].state;
- const packet={type:'players',players:states};
- for(const id of Object.keys(mpPeers)){const c=mpPeers[id].conn;if(c&&c.open)try{c.send(packet)}catch(e){}}
-}
-function mpAttachHostConnection(conn){
- if(Object.keys(mpPeers).length>=8){conn.close();return}
- mpPeers[conn.peer]={conn,state:null};
- conn.on('data',data=>{
-  if(!data||data.type!=='state'||!Array.isArray(data.p)||data.p.length!==3||!data.p.every(Number.isFinite))return;
-  if(!mpPeers[conn.peer])return;
-  mpPeers[conn.peer].state={p:data.p,y:Number(data.y)||0};
-  mpSetPlayer(conn.peer,mpPeers[conn.peer].state);mpBroadcast();
- });
- conn.on('close',()=>{delete mpPeers[conn.peer];if(mpPlayers[conn.peer]){scene.remove(mpPlayers[conn.peer].group);delete mpPlayers[conn.peer]}mpBroadcast();mpSay('Ein Mitspieler hat den Raum verlassen.')});
- conn.on('error',e=>mpSay('Verbindungsfehler beim Mitspieler: '+(e&&e.type||'unbekannt')));
- conn.on('open',()=>{mpSay('Mitspieler verbunden ('+Object.keys(mpPeers).length+'/8).');mpBroadcast()});
-}
-function mpStop(){
- try{if(mpPeer)mpPeer.destroy()}catch(e){}
- mpPeer=null;mpConn=null;mpPeers={};mpSendClock=0;
- for(const id of Object.keys(mpPlayers)){scene.remove(mpPlayers[id].group);delete mpPlayers[id]}
-}
-async function mpStartHost(){
- if(!mpRoom.value.trim())mpSetCode(mpNewCode());
- const id=mpRoomId();mpStop();mpHost=true;mpSay('Multiplayer-Netzwerk wird geladen …');
- if(!await mpEnsurePeer()){mpSay('Multiplayer-Bibliothek nicht erreichbar. Bitte Internetverbindung oder Werbe-/Scriptblocker prüfen.');return}
- mpSay('Party wird erstellt …');
- try{
-  mpPeer=new Peer(id,mpPeerOptions());
-  mpPeer.on('open',()=>{mpSay('Party ist OFFEN! Teile den Code '+mpRoom.value+' mit deinen Freunden.')});
-  mpPeer.on('connection',mpAttachHostConnection);
-  mpPeer.on('disconnected',()=>mpSay('Verbindung zum Signaldienst getrennt. Bitte Raum neu erstellen.'));
-  mpPeer.on('error',e=>{
-   if(e.type==='unavailable-id'){const next=mpNewCode();mpSetCode(next);mpSay('Code war belegt. Neuer Code: '+next+' – klicke erneut auf Raum erstellen.');return}
-   mpSay(e.type==='network'?'Netzwerkfehler. Internetverbindung prüfen.':'Multiplayer-Fehler: '+e.type);
-  });
- }catch(e){mpSay('Party konnte nicht erstellt werden: '+(e.message||'unbekannter Fehler'))}
-}
-async function mpStartJoin(){
- const id=mpRoomId();if(id==='volt-'){mpSay('Bitte Party-Code eingeben.');return}
- mpStop();mpHost=false;mpSay('Multiplayer-Netzwerk wird geladen …');
- if(!await mpEnsurePeer()){mpSay('Multiplayer-Bibliothek nicht erreichbar. Bitte Internetverbindung oder Scriptblocker prüfen.');return}
- mpSay('Suche Party '+mpRoom.value.toUpperCase()+' …');
- try{
-  mpPeer=new Peer(mpPeerOptions());
-  mpPeer.on('open',()=>{
-   mpConn=mpPeer.connect(id,{reliable:true,serialization:'json'});
-   mpConn.on('open',()=>{mpSay('Verbunden! Du bist in der Party.');const q=mpLocal();mpConn.send({type:'state',p:q.p,y:q.y})});
-   mpConn.on('data',data=>{if(data&&data.type==='players')mpApplyStates(data.players)});
-   mpConn.on('close',()=>mpSay('Verbindung getrennt. Prüfe, ob der Host noch in der Party ist.'));
-   mpConn.on('error',e=>mpSay('Verbindung fehlgeschlagen: '+(e&&e.type||'Netzwerk prüfen')));
-  });
-  mpPeer.on('error',e=>mpSay(e.type==='peer-unavailable'?'Party nicht gefunden. Prüfe den Code und ob der Host die Party erstellt hat.':'Netzwerkfehler: '+e.type));
- }catch(e){mpSay('Beitritt fehlgeschlagen: '+(e.message||'unbekannter Fehler'))}
-}
-document.getElementById('mpHost').onclick=mpStartHost;
-document.getElementById('mpJoin').onclick=mpStartJoin;
-document.getElementById('mpCopy').onclick=()=>{const v=mpRoom.value;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(()=>mpSay('Party-Code kopiert: '+v)).catch(()=>mpSay('Dein Party-Code: '+v));else mpSay('Dein Party-Code: '+v)};
-document.getElementById('mpLeave').onclick=()=>{mpStop();mpSay('Multiplayer getrennt. Das Original-Spiel läuft weiter.')};
-function mpTick(dt){
- for(const id of Object.keys(mpPlayers)){
-  const a=mpPlayers[id],g=a.group,k=1-Math.pow(.0008,dt);
-  g.position.lerp(a.target,k);let d=((a.yaw-g.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;g.rotation.y+=d*k;
- }
- if(!mpPeer||!mpPeer.open)return;
- mpSendClock+=dt;if(mpSendClock<.05)return;mpSendClock=0;
- if(mpHost)mpBroadcast();else if(mpConn&&mpConn.open){const q=mpLocal();try{mpConn.send({type:'state',p:q.p,y:q.y})}catch(e){}}
-}
-
 const line=(c,n)=>{const l=new T.Line(new T.BufferGeometry().setFromPoints(Array.from({length:n},()=>V())),new T.LineBasicMaterial({color:c,transparent:true}));l.frustumCulled=false;scene.add(l);return l};
 const rope=[0,1,2].map(i=>line(i?0xffa040:0xffffff,20));
 const trail=[line(0xffffff,30),line(0xffffff,30)],hist=[[],[]];
@@ -456,7 +329,7 @@ function vfx(dt){lamp2.intensity*=Math.pow(.001,dt);core.color.set(W[weapon].c);
 for(const s of shots){const p=s.m.position;if(s.w&&s.w.boom){flash(p.clone(),0xff8a20,2.6,.2,1);flash(p.clone().add(rnd(1)),0x55504c,2,.6,2,true)}else flash(p.clone(),s.bad?0xff2040:s.w.c,s.bad?2.5:1.4,.09)}
 for(let i=waves.length;i--;){const w=waves[i];w.a+=dt*2.5;w.m.scale.setScalar(1+w.r*w.a);w.m.material.opacity=1-w.a;if(w.a>=1){scene.remove(w.m);waves.splice(i,1)}}
 for(const d of drones){const u=d.m.userData;if(!u.r)continue;u.r.forEach((b,i)=>b.rotation.y+=dt*(i%2?38:-38));if((d.boss||d===foe)&&!u.c)crown(d);if(u.h){u.h.rotation.x+=dt*1.3;u.h.rotation.y+=dt*.8}}
-if(run){swing(dt);hud2(dt);explore(dt);talk(dt);crowd(dt)}extras(dt);for(const c of traffic){c.q+=c.s*dt;if(c.q>LIM)c.q=-LIM;if(c.q<-LIM)c.q=LIM;drive(c)}}
+if(run){swing(dt);hud2(dt);explore(dt);talk(dt);crowd(dt);netStep(dt)}extras(dt);for(const c of traffic){c.q+=c.s*dt;if(c.q>LIM)c.q=-LIM;if(c.q<-LIM)c.q=LIM;drive(c)}}
 const studio=new T.Scene();studio.background=new T.Color(0x0c090e);studio.add(new T.HemisphereLight(0xdfe6ff,0x281418,.85));
 for(const[c,i,x,y,z]of[[0xfff1dd,.9,3,6,5],[0xff2a3a,1.1,-5,3,-4],[0x5577ff,.45,5,2,-3]]){const l=new T.DirectionalLight(c,i);l.position.set(x,y,z);studio.add(l)}
 const stand=new T.Mesh(new T.CylinderGeometry(1.7,1.9,.3,48),new T.MeshStandardMaterial({color:0x1c181f,metalness:.6,roughness:.35}));stand.position.y=-.15;stand.receiveShadow=true;studio.add(stand);
@@ -763,8 +636,54 @@ const mb=document.createElement('button');mb.textContent='Einstellungen';mb.styl
 $('ov').style.overflow='auto';$('ov').style.justifyContent='safe center';
 function fpsTick(dt){fpsN++;if((fpsT+=dt)>=1){fpsBox.textContent=Math.round(fpsN/fpsT)+' FPS';fpsT=fpsN=0}}
 apply();refresh();
+
+const net={peer:null,host:false,conns:[],hostConn:null,id:'',room:'',n:'Voltläufer'+(10+Math.random()*89|0),c:Math.random()*6|0,pl:{},last:{},msg:'Nicht verbunden'};
+const nets=document.createElement('div');nets.style.cssText='position:fixed;inset:0;display:none;overflow:auto;background:#0d0724f5;padding:24px 12px;text-align:center';document.body.append(nets);
+const roomBox=document.createElement('div');roomBox.className='h';roomBox.style.cssText='right:18px;top:70px;text-align:right;font-size:15px;line-height:1.5';document.body.insertBefore(roomBox,$('ov'));
+const nh=document.createElement('h2');nh.textContent='Mehrspieler';nets.append(nh);
+const nin=document.createElement('input');nin.value=net.n;nin.maxLength=14;nin.placeholder='Dein Name';nin.style.cssText='font-size:18px;padding:10px;margin:6px;text-align:center';nets.append(nin);nets.append(document.createElement('br'));
+const status=document.createElement('p');status.style.cssText='margin:10px auto';
+const cin=document.createElement('input');cin.maxLength=4;cin.placeholder='CODE';cin.style.cssText='font-size:22px;padding:10px;margin:6px;width:110px;text-align:center;text-transform:uppercase';
+function nb(t,fn,css){const b=document.createElement('button');b.textContent=t;b.style.cssText='margin:6px;padding:12px 20px;font-size:17px;'+(css||'');b.onclick=()=>{b.blur();fn()};nets.append(b);return b}
+nb('Raum erstellen',()=>hostRoom(),'background:#ffc928');nets.append(document.createElement('br'));nets.append(cin);nb('Beitreten',()=>joinRoom(cin.value.trim().toUpperCase()),'background:#fff');nets.append(document.createElement('br'));nets.append(status);
+nb('Raum verlassen',()=>leave());nb('Zurück',()=>nets.style.display='none');
+const mpb=document.createElement('button');mpb.textContent='Mehrspieler';mpb.style.cssText='margin-top:12px;background:#40ffd0';$('ov').append(mpb);mpb.onclick=()=>{mpb.blur();nets.style.display='block';info2()};
+function info2(){status.innerHTML=net.msg+(net.room?'<br><b style=font-size:30px;letter-spacing:6px>'+net.room+'</b><br>Mitspieler: '+Object.values(net.pl).map(p=>p.n).join(', '):'')}
+function say2(m){net.msg=m;info2()}
+const CH='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function mine(){const r=v=>+v.toFixed(1);return{id:net.id,n:net.n,c:net.c,x:r(P.pos.x),y:r(P.pos.y),z:r(P.pos.z),vx:r(P.vel.x),vz:r(P.vel.z),g:P.ground?1:0,a:anchor?[r(anchor.x),r(anchor.y),r(anchor.z)]:0,w:weapon,f:fire||keys.KeyF?1:0}}
+function leave(){try{net.peer&&net.peer.destroy()}catch(e){}net.peer=null;net.host=false;net.conns=[];net.hostConn=null;net.room='';net.last={};for(const id in net.pl)drop(id);say2('Nicht verbunden')}
+function need(){if(typeof Peer==='undefined'){say2('Netzwerk-Bibliothek nicht geladen. Mehrspieler funktioniert nur auf deiner Website (nicht im Vorschaufenster).');return false}net.n=(nin.value||net.n).slice(0,14);return true}
+function hostRoom(tries=0){if(!need())return;leave();const code=Array.from({length:4},()=>CH[Math.random()*CH.length|0]).join('');say2('Raum wird erstellt …');
+const p=new Peer('voltlaeufer-'+code);net.peer=p;p.on('open',id=>{net.id=id;net.host=true;net.room=code;say2('Raum bereit. Gib diesen Code weiter, dann auf „Losschwingen“ tippen.')});
+p.on('error',e=>{if(e.type=='unavailable-id'&&tries<5)hostRoom(tries+1);else say2('Fehler: '+e.type)});
+p.on('connection',c=>{if(net.conns.length>=5){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}net.conns.push(c);
+c.on('data',d=>{if(d.t=='p'){d.s.id=c.peer;net.last[c.peer]=d.s;netApply(d.s)}else if(d.t=='s'){shotIn(d);for(const o of net.conns)if(o!==c&&o.open)o.send(d)}});
+c.on('close',()=>{net.conns=net.conns.filter(x=>x!==c);delete net.last[c.peer];drop(c.peer);info2()})})}
+function joinRoom(code){if(!need())return;if(code.length!=4)return say2('Bitte den 4-stelligen Code eingeben.');leave();say2('Verbinde …');
+const p=new Peer();net.peer=p;p.on('open',id=>{net.id=id;const c=p.connect('voltlaeufer-'+code);net.hostConn=c;
+const t=setTimeout(()=>{if(!c.open){say2('Raum nicht gefunden oder Verbindung blockiert.');leave()}},12000);
+c.on('open',()=>{clearTimeout(t);net.room=code;say2('Verbunden! Auf „Losschwingen“ tippen.')});
+c.on('data',d=>{if(d.t=='a')for(const s of d.l){if(s.id!=net.id)netApply(s)}else if(d.t=='s')shotIn(d);else if(d.t=='full'){say2('Der Raum ist voll.');leave()}});
+c.on('close',()=>{say2('Der Host hat den Raum verlassen.');leave()})});p.on('error',e=>say2(e.type=='peer-unavailable'?'Raum nicht gefunden.':'Fehler: '+e.type))}
+const tints=[[0xe63946,0x4a2416],[0x2a9d8f,0x1a1412],[0xf4a261,0xe0a640],[0x6a4c93,0x8a3a1a],[0x1d6fd0,0x1a1412],[0x4a8c3a,0x4a2416]];
+function tagTex(n){return new T.SpriteMaterial({map:cv(256,64,g=>{g.fillStyle='#000a';g.fillRect(0,8,256,48);g.fillStyle='#fff';g.font='bold 30px system-ui';g.textAlign='center';g.fillText(n,128,44)}),depthTest:false,transparent:true})}
+function netApply(s){let p=net.pl[s.id];if(!p){const g=person(6,{shirt:tints[s.c%6][0],pant:0x262b36,hair:tints[s.c%6][1],long:s.c%2,face:s.c%3}),tag=new T.Sprite(tagTex(s.n));tag.scale.set(4,1,1);tag.position.y=4.6;g.add(tag);g.position.set(s.x,s.y-1.7,s.z);scene.add(g);p=net.pl[s.id]={g,n:s.n,cd:cord(.09,0xffffff,1),face:0,ph:0};info2()}
+Object.assign(p,{tx:s.x,ty:s.y,tz:s.z,vx:s.vx,vz:s.vz,gr:s.g,a:s.a,w:s.w,f:s.f,seen:performance.now()})}
+function drop(id){const p=net.pl[id];if(!p)return;scene.remove(p.g);scene.remove(p.cd);delete net.pl[id]}
+function shotIn(d){const w=W[d.w],from=V(...d.p),v=V(...d.v),m=orb(from,w.c,1);m.scale.set(w.boom?.8:.18,w.boom?.8:.18,w.boom?2:3);m.lookAt(from.clone().add(v));shots.push({m,v,life:1.8,w});flash(from,w.c,3,.1)}
+const shoot1=shoot;shoot=function(){const n0=shots.length;shoot1();if(shots.length>n0&&net.room){const b=shots[shots.length-1],d={t:'s',w:weapon,p:[b.m.position.x,b.m.position.y,b.m.position.z].map(v=>+v.toFixed(1)),v:[b.v.x,b.v.y,b.v.z].map(v=>+v.toFixed(1))};if(net.host){for(const c of net.conns)if(c.open)c.send(d)}else if(net.hostConn&&net.hostConn.open)net.hostConn.send(d)}};
+setInterval(()=>{if(!run||!net.room)return;const me=mine();if(net.host){const l=[me,...Object.values(net.last)];for(const c of net.conns)if(c.open)c.send({t:'a',l})}else if(net.hostConn&&net.hostConn.open)net.hostConn.send({t:'p',s:me})},70);
+function netStep(dt){const now=performance.now(),k=Math.min(1,dt*10);for(const id in net.pl){const p=net.pl[id];if(now-p.seen>5000){drop(id);continue}
+const g=p.g,sp=Math.hypot(p.vx,p.vz);g.position.x+=(p.tx-g.position.x)*k;g.position.z+=(p.tz-g.position.z)*k;g.position.y+=(p.ty-1.7-g.position.y)*k;
+if(sp>3){let d=Math.atan2(p.vx,p.vz)-g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.rotation.y+=d*k}
+if(p.gr){p.ph+=dt*Math.min(14,sp*.9);pose(g,p.ph*(sp>2?1:0))}else{pose(g,0);g.limbs[0].rotation.x=g.limbs[2].rotation.x=-2.4;g.limbs[1].rotation.x=-.6;g.limbs[3].rotation.x=.4}
+if(p.f)g.limbs[0].rotation.x=-1.5;
+p.cd.visible=!!p.a;if(p.a){const a=g.localToWorld(V(-.55,2.4,0)),d=V(...p.a).sub(a);p.cd.position.copy(a).addScaledVector(d,.5);p.cd.scale.set(1,d.length(),1);p.cd.quaternion.setFromUnitVectors(UP,d.normalize())}}
+const names=Object.values(net.pl).map(p=>p.n);roomBox.innerHTML=net.room?'Raum <b>'+net.room+'</b><br>'+[net.n+' (du)',...names].join('<br>'):''}
+seeded=false;
 let last=performance.now();
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,Math.max(0,((now||last)-last)/1000));last=now||last;if(showFps)fpsTick(dt);
 if(run){t+=dt;cool-=dt;shock-=dt;yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*2.4*sens*dt;pitch=T.MathUtils.clamp(pitch+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.6*sens*dt,-1.1,1.2);if((fire||keys.KeyF)&&cool<=0)shoot();physics(dt/2);physics(dt/2);world(dt)}
-if(tr>=0)stage(dt);animate(run||tr>=0?dt:0);if(tr>=0)film();if(show)inspect(dt);if(run||tr>=0)vfx(dt);mpTick(dt);ren.render(show?studio:scene,cam)})();
+if(tr>=0)stage(dt);animate(run||tr>=0?dt:0);if(tr>=0)film();if(show)inspect(dt);if(run||tr>=0)vfx(dt);ren.render(show?studio:scene,cam)})();
 </script></body></html>
