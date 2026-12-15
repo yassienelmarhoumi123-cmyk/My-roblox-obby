@@ -668,18 +668,28 @@ c.on('data',d=>{if(d.t=='a')for(const s of d.l){if(s.id!=net.id)netApply(s)}else
 c.on('close',()=>{say2('Der Host hat den Raum verlassen.');leave()})});p.on('error',e=>say2(e.type=='peer-unavailable'?'Raum nicht gefunden.':'Fehler: '+e.type))}
 const tints=[[0xe63946,0x4a2416],[0x2a9d8f,0x1a1412],[0xf4a261,0xe0a640],[0x6a4c93,0x8a3a1a],[0x1d6fd0,0x1a1412],[0x4a8c3a,0x4a2416]];
 function tagTex(n){return new T.SpriteMaterial({map:cv(256,64,g=>{g.fillStyle='#000a';g.fillRect(0,8,256,48);g.fillStyle='#fff';g.font='bold 30px system-ui';g.textAlign='center';g.fillText(n,128,44)}),depthTest:false,transparent:true})}
-function netApply(s){let p=net.pl[s.id];if(!p){const g=person(6,{shirt:tints[s.c%6][0],pant:0x262b36,hair:tints[s.c%6][1],long:s.c%2,face:s.c%3}),tag=new T.Sprite(tagTex(s.n));tag.scale.set(4,1,1);tag.position.y=4.6;g.add(tag);g.position.set(s.x,s.y-1.7,s.z);scene.add(g);p=net.pl[s.id]={g,n:s.n,cd:cord(.09,0xffffff,1),face:0,ph:0};info2()}
+function netApply(s){let p=net.pl[s.id];if(!p){const h=makeHero(),g=h.g,tag=new T.Sprite(tagTex(s.n));tag.scale.set(4,1,1);tag.position.y=3.1;g.add(tag);g.position.set(s.x,s.y,s.z);scene.add(g);p=net.pl[s.id]={g,h,n:s.n,cd:cord(.09,0xffffff,1),face:0,ph:0};info2()}
 Object.assign(p,{tx:s.x,ty:s.y,tz:s.z,vx:s.vx,vz:s.vz,gr:s.g,a:s.a,w:s.w,f:s.f,seen:performance.now()})}
 function drop(id){const p=net.pl[id];if(!p)return;scene.remove(p.g);scene.remove(p.cd);delete net.pl[id]}
 function shotIn(d){const w=W[d.w],from=V(...d.p),v=V(...d.v),m=orb(from,w.c,1);m.scale.set(w.boom?.8:.18,w.boom?.8:.18,w.boom?2:3);m.lookAt(from.clone().add(v));shots.push({m,v,life:1.8,w});flash(from,w.c,3,.1)}
 const shoot1=shoot;shoot=function(){const n0=shots.length;shoot1();if(shots.length>n0&&net.room){const b=shots[shots.length-1],d={t:'s',w:weapon,p:[b.m.position.x,b.m.position.y,b.m.position.z].map(v=>+v.toFixed(1)),v:[b.v.x,b.v.y,b.v.z].map(v=>+v.toFixed(1))};if(net.host){for(const c of net.conns)if(c.open)c.send(d)}else if(net.hostConn&&net.hostConn.open)net.hostConn.send(d)}};
 setInterval(()=>{if(!run||!net.room)return;const me=mine();if(net.host){const l=[me,...Object.values(net.last)];for(const c of net.conns)if(c.open)c.send({t:'a',l})}else if(net.hostConn&&net.hostConn.open)net.hostConn.send({t:'p',s:me})},70);
+
+const blueMap=new Map();function toBlue(m){if(Array.isArray(m))return m.map(toBlue);if(blueMap.has(m))return blueMap.get(m);let n=m;const c=m.color;if(c&&c.r>.45&&c.g<.2&&c.b<.3){n=m.clone();n.color.setRGB(c.b,c.g,c.r);if(m.emissive&&m.emissive.setRGB)n.emissive.setRGB(m.emissive.b,m.emissive.g,m.emissive.r)}blueMap.set(m,n);return n}
+function makeHero(){const g=hero.clone(true);g.position.set(0,0,0);g.rotation.set(0,0,0);const lights=[];g.traverse(o=>{if(o.isLight)lights.push(o)});lights.forEach(o=>o.parent.remove(o));
+const [aL,aR,lL,lR]=[armL,armR,legL,legR].map(o=>g.children[hero.children.indexOf(o)]);for(const o of[aL,aR,lL,lR])o.k=o.children.find(c=>c.isGroup);
+let capeGeo=null;g.traverse(o=>{if(!o.isMesh)return;if(o.geometry===capeGeo0){capeGeo=o.geometry=capeGeo0.clone()}o.material=toBlue(o.material)});
+return{g,aL,aR,lL,lR,capeGeo}}
+const capeGeo0=capeGeo;
+function flutter2(geo,sp,tt){if(!geo)return;const p=geo.attributes.position,a=Math.min(1.4,.2+sp*.025),amp=.06+Math.min(.25,sp*.006);for(let j=0;j<=10;j++)for(let i=0;i<=8;i++){const v=j/10,L=v*(2.1-(j==10?jag[i]:0)),w=Math.sin(tt*(6+sp*.2)-v*7+i*.8)*amp*v;p.setXYZ(j*9+i,(i/8-.5)*(.85+v*.7),.8-L*Math.cos(a),-.26-L*Math.sin(a)-w)}p.needsUpdate=true;geo.computeVertexNormals()}
 function netStep(dt){const now=performance.now(),k=Math.min(1,dt*10);for(const id in net.pl){const p=net.pl[id];if(now-p.seen>5000){drop(id);continue}
-const g=p.g,sp=Math.hypot(p.vx,p.vz);g.position.x+=(p.tx-g.position.x)*k;g.position.z+=(p.tz-g.position.z)*k;g.position.y+=(p.ty-1.7-g.position.y)*k;
+const g=p.g,sp=Math.hypot(p.vx,p.vz);g.position.x+=(p.tx-g.position.x)*k;g.position.z+=(p.tz-g.position.z)*k;g.position.y+=(p.ty-g.position.y)*k;
 if(sp>3){let d=Math.atan2(p.vx,p.vz)-g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));g.rotation.y+=d*k}
-if(p.gr){p.ph+=dt*Math.min(14,sp*.9);pose(g,p.ph*(sp>2?1:0))}else{pose(g,0);g.limbs[0].rotation.x=g.limbs[2].rotation.x=-2.4;g.limbs[1].rotation.x=-.6;g.limbs[3].rotation.x=.4}
-if(p.f)g.limbs[0].rotation.x=-1.5;
-p.cd.visible=!!p.a;if(p.a){const a=g.localToWorld(V(-.55,2.4,0)),d=V(...p.a).sub(a);p.cd.position.copy(a).addScaledVector(d,.5);p.cd.scale.set(1,d.length(),1);p.cd.quaternion.setFromUnitVectors(UP,d.normalize())}}
+const h=p.h;g.rotation.order='YXZ';g.rotation.x+=((p.gr?0:Math.min(1.1,sp*.02))-g.rotation.x)*k;
+if(p.gr){p.ph+=dt*Math.min(14,sp*.9);const w=sp>2?Math.sin(p.ph)*.9:0;h.lL.rotation.x=w;h.lR.rotation.x=-w;h.aL.rotation.set(-w,0,.12);h.aR.rotation.set(w,0,-.12);h.lL.k.rotation.x=Math.max(0,-w);h.lR.k.rotation.x=Math.max(0,w)}
+else{h.aL.rotation.set(.6,0,.35);h.aR.rotation.set(p.a?-2.6:.6,0,-.2);h.lL.rotation.x=-.7;h.lR.rotation.x=.45;h.lL.k.rotation.x=1.1;h.lR.k.rotation.x=.5}
+if(p.f)h.aL.rotation.set(-1.5,0,0);flutter2(h.capeGeo,sp,now/1000);
+p.cd.visible=!!p.a;if(p.a){g.updateMatrixWorld(true);const a=p.h.aR.localToWorld(V(0,-1.2,0)),d=V(...p.a).sub(a);p.cd.position.copy(a).addScaledVector(d,.5);p.cd.scale.set(1,d.length(),1);p.cd.quaternion.setFromUnitVectors(UP,d.normalize())}}
 const names=Object.values(net.pl).map(p=>p.n);roomBox.innerHTML=net.room?'Raum <b>'+net.room+'</b><br>'+[net.n+' (du)',...names].join('<br>'):''}
 seeded=false;
 let last=performance.now();
