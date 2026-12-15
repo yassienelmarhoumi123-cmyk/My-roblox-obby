@@ -156,23 +156,42 @@ const ink=new T.MeshBasicMaterial({color:0x08060a,side:T.BackSide}),ms=[];hero.t
 for(const[c,i,y,z]of[[0xfff0e0,.5,1.5,2.5],[0xff3040,1.2,1.5,-2]]){const l=new T.PointLight(c,i,6);l.position.set(0,y,z);hero.add(l)}
 scene.add(hero);
 
-/* VOLTLÄUFER_MULTIPLAYER_V2: Multiplayer-Erweiterung; Original-Spiel bleibt unverändert */
+/* VOLTLÄUFER_MULTIPLAYER_V3: automatischer Party-Code + CDN-Fallback; Original-Spiel bleibt unverändert */
 const mpStyle=document.createElement('style');
-mpStyle.textContent='#mpToggle{position:fixed;z-index:10001;right:14px;top:58px;padding:8px 13px;font-size:14px;background:#b6ff3b;color:#140c2e;border:0;border-radius:8px}#mpPanel{position:fixed;z-index:10002;right:14px;top:104px;width:min(300px,calc(100vw - 28px));box-sizing:border-box;padding:14px;background:#100a26f5;border:1px solid #b6ff3b;border-radius:12px;color:white;display:none;box-shadow:0 10px 35px #0009}#mpPanel input{box-sizing:border-box;width:100%;margin:8px 0;padding:10px;border-radius:6px;border:1px solid #888;font:16px system-ui}#mpPanel button{font-size:14px;padding:9px 12px;margin:3px;background:#b6ff3b}#mpStatus{font-size:12px;line-height:1.5;color:#d7ffc0;min-height:38px;margin-top:8px}#mpToggle:focus-visible,#mpPanel button:focus-visible{outline:3px solid white;outline-offset:3px}';
+mpStyle.textContent='#mpToggle{position:fixed;z-index:10001;right:14px;top:58px;padding:8px 13px;font-size:14px;background:#b6ff3b;color:#140c2e;border:0;border-radius:8px}#mpPanel{position:fixed;z-index:10002;right:14px;top:104px;width:min(310px,calc(100vw - 28px));box-sizing:border-box;padding:14px;background:#100a26f5;border:1px solid #b6ff3b;border-radius:12px;color:white;display:none;box-shadow:0 10px 35px #0009}#mpPanel input{box-sizing:border-box;width:100%;margin:8px 0;padding:10px;border-radius:6px;border:1px solid #888;font:16px system-ui}#mpPanel button{font-size:14px;padding:9px 12px;margin:3px;background:#b6ff3b}#mpStatus{font-size:12px;line-height:1.5;color:#d7ffc0;min-height:38px;margin-top:8px}#mpCode{font-size:20px;letter-spacing:2px;font-weight:800;color:#b6ff3b;text-align:center;padding:8px;border:1px dashed #b6ff3b;border-radius:8px;margin:8px 0}';
 document.head.append(mpStyle);
 const mpToggle=document.createElement('button');mpToggle.id='mpToggle';mpToggle.textContent='👥 Multiplayer';
 const mpPanel=document.createElement('div');mpPanel.id='mpPanel';
-mpPanel.innerHTML='<b>VOLTLÄUFER · MULTIPLAYER</b><div style="font-size:12px;color:#ddd;margin-top:5px">Spiele mit Freunden – der originale Held und das Original-Spiel bleiben erhalten.</div><input id="mpRoom" maxlength="20" autocomplete="off" placeholder="Raum-Code (z. B. VOLT123)"><div><button id="mpHost">Raum erstellen</button><button id="mpJoin">Beitreten</button><button id="mpLeave" style="background:#ddd;color:#222">Trennen</button></div><div id="mpStatus">Auf beiden Geräten denselben Code eingeben. Einer erstellt den Raum, die anderen treten bei.</div>';
+mpPanel.innerHTML='<b>VOLTLÄUFER · PARTY</b><div style="font-size:12px;color:#ddd;margin-top:5px">Dein Party-Code</div><div id="mpCode">WIRD ERSTELLT</div><input id="mpRoom" maxlength="20" autocomplete="off" placeholder="Party-Code eingeben"><div><button id="mpHost">Raum erstellen</button><button id="mpJoin">Beitreten</button><button id="mpCopy">Code kopieren</button><button id="mpLeave" style="background:#ddd;color:#222">Trennen</button></div><div id="mpStatus">Der Code wird automatisch erstellt. Teile ihn mit deinem Freund.</div>';
 document.body.append(mpToggle,mpPanel);
 mpToggle.onclick=()=>{mpPanel.style.display=mpPanel.style.display==='block'?'none':'block'};
-const mpStatus=document.getElementById('mpStatus'),mpRoom=document.getElementById('mpRoom');
-let mpPeer=null,mpHost=false,mpConn=null,mpPeers={},mpPlayers={},mpSendClock=0,mpStarting=false;
+const mpStatus=document.getElementById('mpStatus'),mpRoom=document.getElementById('mpRoom'),mpCode=document.getElementById('mpCode');
+function mpNewCode(){return 'VOLT'+Math.floor(100000+Math.random()*900000)}
+function mpSetCode(code){mpRoom.value=code;mpCode.textContent=code}
+mpSetCode(mpNewCode());
+let mpPeer=null,mpHost=false,mpConn=null,mpPeers={},mpPlayers={},mpSendClock=0,mpLoading=null;
 const mpRoomId=()=>('volt-'+mpRoom.value.trim().toLowerCase().replace(/[^a-z0-9_-]/g,'').slice(0,20));
 function mpSay(s){mpStatus.textContent=s}
+function mpEnsurePeer(){
+ if(window.Peer)return Promise.resolve(true);
+ if(mpLoading)return mpLoading;
+ mpLoading=(async()=>{
+  const urls=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js'];
+  for(const url of urls){
+   const ok=await new Promise(resolve=>{
+    const sc=document.createElement('script');sc.src=url;sc.async=true;
+    sc.onload=()=>resolve(!!window.Peer);sc.onerror=()=>resolve(false);
+    document.head.appendChild(sc);
+   });
+   if(ok)return true;
+  }
+  return false;
+ })().finally(()=>{mpLoading=null});
+ return mpLoading;
+}
 function mpAvatar(id){
  let a=mpPlayers[id];if(a)return a;
- const g=hero.clone(true);
- g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
+ const g=hero.clone(true);g.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false}});
  g.position.set(0,-10000,0);scene.add(g);
  a=mpPlayers[id]={group:g,target:new T.Vector3(),yaw:0,last:performance.now()};
  return a;
@@ -205,9 +224,7 @@ function mpAttachHostConnection(conn){
   if(!data||data.type!=='state'||!Array.isArray(data.p)||data.p.length!==3||!data.p.every(Number.isFinite))return;
   if(!mpPeers[conn.peer])return;
   mpPeers[conn.peer].state={p:data.p,y:Number(data.y)||0};
-  // Wichtig: Der Host erstellt den Gast-Avatar ebenfalls lokal.
-  mpSetPlayer(conn.peer,mpPeers[conn.peer].state);
-  mpBroadcast();
+  mpSetPlayer(conn.peer,mpPeers[conn.peer].state);mpBroadcast();
  });
  conn.on('close',()=>{delete mpPeers[conn.peer];if(mpPlayers[conn.peer]){scene.remove(mpPlayers[conn.peer].group);delete mpPlayers[conn.peer]}mpBroadcast();mpSay('Ein Mitspieler hat den Raum verlassen.')});
  conn.on('error',()=>mpSay('Verbindung zu einem Mitspieler unterbrochen.'));
@@ -215,56 +232,54 @@ function mpAttachHostConnection(conn){
 }
 function mpStop(){
  try{if(mpPeer)mpPeer.destroy()}catch(e){}
- mpPeer=null;mpConn=null;mpPeers={};mpSendClock=0;mpStarting=false;
+ mpPeer=null;mpConn=null;mpPeers={};mpSendClock=0;
  for(const id of Object.keys(mpPlayers)){scene.remove(mpPlayers[id].group);delete mpPlayers[id]}
 }
-function mpStartHost(){
- const id=mpRoomId();if(id==='volt-'){mpSay('Bitte zuerst einen Raum-Code eingeben.');return}
- if(!window.Peer){mpSay('PeerJS wurde nicht geladen. Bitte Seite neu laden und Internetverbindung prüfen.');return}
- mpStop();mpHost=true;mpStarting=true;mpSay('Raum wird erstellt …');
+async function mpStartHost(){
+ if(!mpRoom.value.trim())mpSetCode(mpNewCode());
+ const id=mpRoomId();mpStop();mpHost=true;mpSay('Multiplayer-Netzwerk wird geladen …');
+ if(!await mpEnsurePeer()){mpSay('Multiplayer-Bibliothek nicht erreichbar. Bitte Internetverbindung oder Werbe-/Scriptblocker prüfen.');return}
+ mpSay('Party wird erstellt …');
  try{
   mpPeer=new Peer(id);
-  mpPeer.on('open',()=>{mpStarting=false;mpSay('Raum ist offen! Code: '+id.slice(5).toUpperCase()+'. Jetzt können Freunde beitreten.')});
+  mpPeer.on('open',()=>{mpSay('Party ist OFFEN! Teile den Code '+mpRoom.value+' mit deinen Freunden.')});
   mpPeer.on('connection',mpAttachHostConnection);
-  mpPeer.on('disconnected',()=>mpSay('Verbindung zum Signaldienst getrennt. Bitte neu laden und Raum erneut erstellen.'));
+  mpPeer.on('disconnected',()=>mpSay('Verbindung zum Signaldienst getrennt. Bitte Raum neu erstellen.'));
   mpPeer.on('error',e=>{
-   mpStarting=false;
-   const msg=e.type==='unavailable-id'?'Dieser Code ist bereits vergeben. Bitte einen anderen Code wählen.':e.type==='network'?'Netzwerkfehler. Internetverbindung prüfen.':e.type==='server-error'?'Der Multiplayer-Server ist gerade nicht erreichbar.':'Multiplayer-Fehler: '+e.type;
-   mpSay(msg);
+   if(e.type==='unavailable-id'){const next=mpNewCode();mpSetCode(next);mpSay('Code war belegt. Neuer Code: '+next+' – klicke erneut auf Raum erstellen.');return}
+   mpSay(e.type==='network'?'Netzwerkfehler. Internetverbindung prüfen.':'Multiplayer-Fehler: '+e.type);
   });
- }catch(e){mpStarting=false;mpSay('Raum konnte nicht erstellt werden: '+(e.message||'unbekannter Fehler'))}
+ }catch(e){mpSay('Party konnte nicht erstellt werden: '+(e.message||'unbekannter Fehler'))}
 }
-function mpStartJoin(){
- const id=mpRoomId();if(id==='volt-'){mpSay('Bitte den Raum-Code des Hosts eingeben.');return}
- if(!window.Peer){mpSay('PeerJS wurde nicht geladen. Bitte Seite neu laden und Internetverbindung prüfen.');return}
- mpStop();mpHost=false;mpStarting=true;mpSay('Suche Raum '+id.slice(5).toUpperCase()+' …');
+async function mpStartJoin(){
+ const id=mpRoomId();if(id==='volt-'){mpSay('Bitte Party-Code eingeben.');return}
+ mpStop();mpHost=false;mpSay('Multiplayer-Netzwerk wird geladen …');
+ if(!await mpEnsurePeer()){mpSay('Multiplayer-Bibliothek nicht erreichbar. Bitte Internetverbindung oder Scriptblocker prüfen.');return}
+ mpSay('Suche Party '+mpRoom.value.toUpperCase()+' …');
  try{
   mpPeer=new Peer();
   mpPeer.on('open',()=>{
    mpConn=mpPeer.connect(id,{reliable:true,serialization:'json'});
-   mpConn.on('open',()=>{mpStarting=false;mpSay('Verbunden! Du bist im Multiplayer-Raum.');const q=mpLocal();mpConn.send({type:'state',p:q.p,y:q.y})});
+   mpConn.on('open',()=>{mpSay('Verbunden! Du bist in der Party.');const q=mpLocal();mpConn.send({type:'state',p:q.p,y:q.y})});
    mpConn.on('data',data=>{if(data&&data.type==='players')mpApplyStates(data.players)});
-   mpConn.on('close',()=>mpSay('Verbindung getrennt. Prüfe, ob der Host noch im Raum ist.'));
-   mpConn.on('error',()=>mpSay('Verbindung fehlgeschlagen. Raum-Code und Internet prüfen.'));
+   mpConn.on('close',()=>mpSay('Verbindung getrennt. Prüfe, ob der Host noch in der Party ist.'));
+   mpConn.on('error',()=>mpSay('Verbindung fehlgeschlagen. Party-Code und Internet prüfen.'));
   });
-  mpPeer.on('disconnected',()=>mpSay('Verbindung zum Signaldienst getrennt.'));
-  mpPeer.on('error',e=>{mpStarting=false;mpSay(e.type==='peer-unavailable'?'Raum nicht gefunden. Code prüfen und sicherstellen, dass der Host den Raum geöffnet hat.':'Netzwerkfehler: '+e.type)});
- }catch(e){mpStarting=false;mpSay('Beitritt fehlgeschlagen: '+(e.message||'unbekannter Fehler'))}
+  mpPeer.on('error',e=>mpSay(e.type==='peer-unavailable'?'Party nicht gefunden. Prüfe den Code und ob der Host die Party erstellt hat.':'Netzwerkfehler: '+e.type));
+ }catch(e){mpSay('Beitritt fehlgeschlagen: '+(e.message||'unbekannter Fehler'))}
 }
 document.getElementById('mpHost').onclick=mpStartHost;
 document.getElementById('mpJoin').onclick=mpStartJoin;
-document.getElementById('mpLeave').onclick=()=>{mpStop();mpSay('Multiplayer getrennt. Das normale Spiel läuft weiter.')};
+document.getElementById('mpCopy').onclick=()=>{const v=mpRoom.value;if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(v).then(()=>mpSay('Party-Code kopiert: '+v)).catch(()=>mpSay('Dein Party-Code: '+v));else mpSay('Dein Party-Code: '+v)};
+document.getElementById('mpLeave').onclick=()=>{mpStop();mpSay('Multiplayer getrennt. Das Original-Spiel läuft weiter.')};
 function mpTick(dt){
  for(const id of Object.keys(mpPlayers)){
   const a=mpPlayers[id],g=a.group,k=1-Math.pow(.0008,dt);
-  g.position.lerp(a.target,k);
-  let d=((a.yaw-g.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
-  g.rotation.y+=d*k;
+  g.position.lerp(a.target,k);let d=((a.yaw-g.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;g.rotation.y+=d*k;
  }
  if(!mpPeer||!mpPeer.open)return;
  mpSendClock+=dt;if(mpSendClock<.05)return;mpSendClock=0;
- if(mpHost)mpBroadcast();
- else if(mpConn&&mpConn.open){const s=mpLocal();try{mpConn.send({type:'state',p:s.p,y:s.y})}catch(e){}}
+ if(mpHost)mpBroadcast();else if(mpConn&&mpConn.open){const q=mpLocal();try{mpConn.send({type:'state',p:q.p,y:q.y})}catch(e){}}
 }
 
 const line=(c,n)=>{const l=new T.Line(new T.BufferGeometry().setFromPoints(Array.from({length:n},()=>V())),new T.LineBasicMaterial({color:c,transparent:true}));l.frustumCulled=false;scene.add(l);return l};
