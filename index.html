@@ -445,9 +445,9 @@ const places=[['Volt-Turm',350,-350],['Riesenrad',-420,-300],['Uhrturm',-350,380
 const statuePos=near2(120,450);
 {
 const marble=new T.MeshStandardMaterial({color:0xf0eee8,roughness:.72}),coat=new T.MeshStandardMaterial({color:0xf7f5ef,roughness:.82}),seam=new T.MeshStandardMaterial({color:0x9d978c,roughness:.8}),skin=new T.MeshStandardMaterial({color:0xc99779,roughness:.9}),hair=new T.MeshStandardMaterial({color:0x29272a,roughness:.85}),dark=new T.MeshStandardMaterial({color:0x292a2b,roughness:.7}),plaque=new T.MeshStandardMaterial({color:0x282d35,metalness:.55,roughness:.4});
-const base=new T.Mesh(new T.CylinderGeometry(11,12,2.4,48),marble);base.position.set(statuePos.x,1.2,statuePos.z);base.castShadow=base.receiveShadow=true;scene.add(base);
-const step=new T.Mesh(new T.CylinderGeometry(8.8,9.5,1.2,48),seam);step.position.set(statuePos.x,3,statuePos.z);step.castShadow=true;scene.add(step);
-const g=new T.Group();g.position.set(statuePos.x,3.6,statuePos.z);scene.add(g);
+const base=new T.Mesh(new T.CylinderGeometry(16.5,18,3.2,48),marble);base.position.set(statuePos.x,1.6,statuePos.z);base.castShadow=base.receiveShadow=true;scene.add(base);
+const step=new T.Mesh(new T.CylinderGeometry(13.2,14.25,1.6,48),seam);step.position.set(statuePos.x,4,statuePos.z);step.castShadow=true;scene.add(step);
+const g=new T.Group();g.position.set(statuePos.x,4.8,statuePos.z);g.scale.setScalar(1.65);scene.add(g);
 const part=(geo,mat,x,y,z,sx=1,sy=sx,sz=sx)=>dp(g,geo,mat,x,y,z,sx,sy,sz);
 const link=(a,b,r,mat)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),m=new T.Mesh(new T.CylinderGeometry(r*.82,r,v.length(),16),mat);m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());m.castShadow=true;g.add(m);return m};
 part(new T.BoxGeometry(3.2,1.0,1.8),coat,0,1.1,0);
@@ -467,8 +467,8 @@ for(const x of[-.9,.9])part(new T.SphereGeometry(.2,12,10),skin,x,8.25,.04);
 for(const x of[-.34,.34])part(new T.SphereGeometry(.075,10,8),dark,x,8.52,.79,.8,.8,.4);
 part(new T.SphereGeometry(.12,12,10),skin,0,8.18,.83,.8,1.2,.7);
 part(new T.TorusGeometry(.24,.045,8,18),dark,0,7.92,.78).scale.set(.8,.45,.5);
-const sign=new T.Mesh(new T.BoxGeometry(7.5,1.25,.22),plaque);sign.position.set(statuePos.x,4.15,statuePos.z+9.1);scene.add(sign);
-const cv=document.createElement('canvas');cv.width=512;cv.height=96;const ctx=cv.getContext('2d');ctx.fillStyle='#252b35';ctx.fillRect(0,0,512,96);ctx.fillStyle='#f4f0e7';ctx.font='bold 54px system-ui';ctx.textAlign='center';ctx.fillText('TIMGIOH',256,66);const signTexture=new T.CanvasTexture(cv);const labelMesh=new T.Mesh(new T.PlaneGeometry(7.2,1.2),new T.MeshBasicMaterial({map:signTexture,transparent:true}));labelMesh.position.set(statuePos.x,4.16,statuePos.z+9.23);scene.add(labelMesh);
+const sign=new T.Mesh(new T.BoxGeometry(10,1.6,.3),plaque);sign.position.set(statuePos.x,5.55,statuePos.z+14.5);scene.add(sign);
+const cv=document.createElement('canvas');cv.width=512;cv.height=96;const ctx=cv.getContext('2d');ctx.fillStyle='#252b35';ctx.fillRect(0,0,512,96);ctx.fillStyle='#f4f0e7';ctx.font='bold 54px system-ui';ctx.textAlign='center';ctx.fillText('TIMGIOH',256,66);const signTexture=new T.CanvasTexture(cv);const labelMesh=new T.Mesh(new T.PlaneGeometry(9.6,1.55),new T.MeshBasicMaterial({map:signTexture,transparent:true}));labelMesh.position.set(statuePos.x,5.56,statuePos.z+14.7);scene.add(labelMesh);
 }
 
 {const[a,b,c,d]=places;block(a.x,a.z,18,18,200);block(a.x,a.z,10,10,70,200);dp(scene,sph,hot,a.x,278,a.z,7);for(const y of[120,180,230])dp(scene,new T.TorusGeometry(14,.8,8,40),gold,a.x,y,a.z).rotation.x=Math.PI/2;
