@@ -35,10 +35,10 @@ An Hauswänden mit <b>W</b> hochlaufen. <b>P</b> pausiert.<br><b>R</b> Salto in 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const PEEROPT={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
-function cyrb(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)}
-const GATE_H=1437462118827389;let unlocked=false;const gateQ=[];
-function gateThen(fn){if(unlocked)fn();else gateQ.push(fn)}
-function tryCode(c){if(String(cyrb('maddox-'+String(c).trim()))!==String(GATE_H))return false;unlocked=true;gate.style.display='none';gateQ.splice(0).forEach(fn=>fn());return true}
+function _f(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)}
+const _h=1437462*1000000000+118827389;let unlocked=false;const _w=[];
+function _q(fn){if(unlocked)fn();else _w.push(fn)}
+function _v(c){if(String(_f(String.fromCharCode(109,97,100,100,111,120,45)+String(c).trim()))!==String(_h))return false;unlocked=true;gate.style.display='none';_w.splice(0).forEach(fn=>fn());return true}
 const gate=document.createElement('div');gate.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 30%,#3a0d1e,#0a0612 70%);color:#fff;text-align:center;padding:20px';
 const g1=document.createElement('div');g1.textContent='MADDOX BANN';g1.style.cssText='font:italic 900 clamp(40px,12vw,110px) system-ui;color:#ff3045;text-shadow:5px 5px 0 #4a0a18';
 const g2=document.createElement('div');g2.textContent='Zugang nur mit Code';g2.style.cssText='font:600 18px system-ui;letter-spacing:.2em;color:#ffb3bd';
@@ -48,7 +48,7 @@ const gb=document.createElement('button');gb.textContent='Eintreten';const gm=do
 gate.append(g1,g2,gi,gl,gb,gm);document.body.append(gate);
 let tries=0,lockUntil=0;
 function submit(){const now=Date.now();if(now<lockUntil){gm.textContent='Zu viele Versuche. Bitte kurz warten.';return}
-if(tryCode(gi.value)){try{sessionStorage.setItem('volt_gate',String(GATE_H));if(gc.checked)localStorage.setItem('volt_gate',String(GATE_H))}catch(e){}}else{gm.textContent='Falscher Code.';gi.value='';if(++tries>=5){tries=0;lockUntil=now+30000;gm.textContent='Zu viele Versuche. 30 Sekunden warten.'}}}
+if(_v(gi.value)){try{sessionStorage.setItem('volt_gate',String(_h));if(gc.checked)localStorage.setItem('volt_gate',String(GATE_H))}catch(e){}}else{gm.textContent='Falscher Code.';gi.value='';if(++tries>=5){tries=0;lockUntil=now+30000;gm.textContent='Zu viele Versuche. 30 Sekunden warten.'}}}
 gb.onclick=submit;gi.addEventListener('keydown',e=>{if(e.code=='Enter')submit()});
 try{if(localStorage.getItem('volt_gate')==String(GATE_H)||sessionStorage.getItem('volt_gate')==String(GATE_H)){unlocked=true;gate.style.display='none'}}catch(e){}
 let SZ=2;try{const j=JSON.parse(localStorage.getItem('volt_cfg')||'{}');if(j.sizeSet&&j.size>=0&&j.size<=3)SZ=j.size}catch(e){}const NN=[12,15,18,24][SZ];
@@ -804,7 +804,7 @@ p.on('connection',c=>{chat.conns.push(c);let last=0;c.on('open',bcast);c.on('dat
 p.on('error',e=>{if(e.type=='unavailable-id'){try{p.destroy()}catch(_){}joinHub()}else{chatStop();again()}})}
 function joinHub(){const q=new Peer(undefined,PEEROPT);chat.peer=q;q.on('open',()=>{const c=q.connect('voltlaeufer-hub');chat.up=c;c.on('open',()=>addLine('System','Mit dem Chat verbunden.','sys'));c.on('data',d=>{if(!d)return;if(d.t=='m')incoming(d);else if(d.t=='n')online(d.n)});c.on('close',()=>{chat.up=null;again()})});q.on('error',e=>{chatStop();again()})}
 addLine('System','\u00d6ffentlicher Chat f\u00fcr alle Spieler. Sei nett und gib keine privaten Daten weiter. Name antippen = stummschalten. Sprachchat und Chat verbinden Ger\u00e4te direkt, andere k\u00f6nnen dabei deine IP-Adresse sehen.','sys');
-gateThen(()=>setTimeout(chatStart,1500));
+_q(()=>setTimeout(chatStart,1500));
 
 {const at=cv(256,256,g=>{g.fillStyle='#4b4d53';g.fillRect(0,0,256,256);for(let i=0;i<2600;i++){g.fillStyle=R()<.5?'#00000022':'#ffffff1c';g.fillRect(R()*256,R()*256,1+R()*3,1+R()*3)}g.strokeStyle='#00000040';g.lineWidth=1;for(let i=0;i<5;i++){g.beginPath();let x=R()*256,y=R()*256;g.moveTo(x,y);for(let k=0;k<6;k++){x+=(R()-.5)*50;y+=(R()-.5)*50;g.lineTo(x,y)}g.stroke()}});
 at.wrapS=at.wrapT=T.RepeatWrapping;at.repeat.set(960,960);at.anisotropy=8;ground.material.map=at;ground.material.color.set(0xffffff);ground.material.needsUpdate=true}
