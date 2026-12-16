@@ -35,6 +35,22 @@ An Hauswänden mit <b>W</b> hochlaufen. <b>P</b> pausiert.<br><b>R</b> Salto in 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 const PEEROPT={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
+function cyrb(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)}
+const GATE_H=1437462118827389;let unlocked=false;const gateQ=[];
+function gateThen(fn){if(unlocked)fn();else gateQ.push(fn)}
+function tryCode(c){if(String(cyrb('maddox-'+String(c).trim()))!==String(GATE_H))return false;unlocked=true;gate.style.display='none';gateQ.splice(0).forEach(fn=>fn());return true}
+const gate=document.createElement('div');gate.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 30%,#3a0d1e,#0a0612 70%);color:#fff;text-align:center;padding:20px';
+const g1=document.createElement('div');g1.textContent='MADDOX BANN';g1.style.cssText='font:italic 900 clamp(40px,12vw,110px) system-ui;color:#ff3045;text-shadow:5px 5px 0 #4a0a18';
+const g2=document.createElement('div');g2.textContent='Zugang nur mit Code';g2.style.cssText='font:600 18px system-ui;letter-spacing:.2em;color:#ffb3bd';
+const gi=document.createElement('input');gi.type='password';gi.inputMode='numeric';gi.maxLength=4;gi.placeholder='\u2022\u2022\u2022\u2022';gi.style.cssText='font:700 32px system-ui;width:190px;text-align:center;letter-spacing:12px;padding:10px;border:2px solid #ff3045;border-radius:10px;background:#140a14;color:#fff';
+const gl=document.createElement('label');gl.style.cssText='font:15px system-ui;color:#ddd';const gc=document.createElement('input');gc.type='checkbox';gl.append(gc,document.createTextNode(' Auf diesem Ger\u00e4t merken'));
+const gb=document.createElement('button');gb.textContent='Eintreten';const gm=document.createElement('div');gm.style.cssText='min-height:22px;color:#ff8a8a;font:600 16px system-ui';
+gate.append(g1,g2,gi,gl,gb,gm);document.body.append(gate);
+let tries=0,lockUntil=0;
+function submit(){const now=Date.now();if(now<lockUntil){gm.textContent='Zu viele Versuche. Bitte kurz warten.';return}
+if(tryCode(gi.value)){try{sessionStorage.setItem('volt_gate',String(GATE_H));if(gc.checked)localStorage.setItem('volt_gate',String(GATE_H))}catch(e){}}else{gm.textContent='Falscher Code.';gi.value='';if(++tries>=5){tries=0;lockUntil=now+30000;gm.textContent='Zu viele Versuche. 30 Sekunden warten.'}}}
+gb.onclick=submit;gi.addEventListener('keydown',e=>{if(e.code=='Enter')submit()});
+try{if(localStorage.getItem('volt_gate')==String(GATE_H)||sessionStorage.getItem('volt_gate')==String(GATE_H)){unlocked=true;gate.style.display='none'}}catch(e){}
 let SZ=2;try{const j=JSON.parse(localStorage.getItem('volt_cfg')||'{}');if(j.sizeSet&&j.size>=0&&j.size<=3)SZ=j.size}catch(e){}const NN=[12,15,18,24][SZ];
 let seeded=true,seedS=20261215;const rng=()=>{seedS|=0;seedS=seedS+0x6D2B79F5|0;let t=Math.imul(seedS^seedS>>>15,1|seedS);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),R=()=>seeded?rng():Math.random(),$=id=>document.getElementById(id);
@@ -179,7 +195,7 @@ o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAt
 const el=ren.domElement;
 let tx=0,ty=0;ren.domElement.style.touchAction='none';ren.domElement.addEventListener('pointerdown',e=>{tx=e.clientX;ty=e.clientY});
 ren.domElement.addEventListener('pointermove',e=>{if(!run||e.pointerType!='touch')return;yaw-=(e.clientX-tx)*.006;pitch=T.MathUtils.clamp(pitch+(e.clientY-ty)*.005,-1.1,1.2);tx=e.clientX;ty=e.clientY});
-function start(){window.focus();document.activeElement.blur();run=true;$('ov').style.display='none';try{ac=ac||new AudioContext()}catch(e){}
+function start(){if(!unlocked)return;window.focus();document.activeElement.blur();run=true;$('ov').style.display='none';try{ac=ac||new AudioContext()}catch(e){}
 try{const r=el.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 $('go').onclick=start;
 function pause(){run=false;fire=false;keys={};$('ov').style.display='flex';$('go').textContent='Weiterspielen'}
@@ -788,7 +804,7 @@ p.on('connection',c=>{chat.conns.push(c);let last=0;c.on('open',bcast);c.on('dat
 p.on('error',e=>{if(e.type=='unavailable-id'){try{p.destroy()}catch(_){}joinHub()}else{chatStop();again()}})}
 function joinHub(){const q=new Peer(undefined,PEEROPT);chat.peer=q;q.on('open',()=>{const c=q.connect('voltlaeufer-hub');chat.up=c;c.on('open',()=>addLine('System','Mit dem Chat verbunden.','sys'));c.on('data',d=>{if(!d)return;if(d.t=='m')incoming(d);else if(d.t=='n')online(d.n)});c.on('close',()=>{chat.up=null;again()})});q.on('error',e=>{chatStop();again()})}
 addLine('System','\u00d6ffentlicher Chat f\u00fcr alle Spieler. Sei nett und gib keine privaten Daten weiter. Name antippen = stummschalten. Sprachchat und Chat verbinden Ger\u00e4te direkt, andere k\u00f6nnen dabei deine IP-Adresse sehen.','sys');
-setTimeout(chatStart,1500);
+gateThen(()=>setTimeout(chatStart,1500));
 
 {const at=cv(256,256,g=>{g.fillStyle='#4b4d53';g.fillRect(0,0,256,256);for(let i=0;i<2600;i++){g.fillStyle=R()<.5?'#00000022':'#ffffff1c';g.fillRect(R()*256,R()*256,1+R()*3,1+R()*3)}g.strokeStyle='#00000040';g.lineWidth=1;for(let i=0;i<5;i++){g.beginPath();let x=R()*256,y=R()*256;g.moveTo(x,y);for(let k=0;k<6;k++){x+=(R()-.5)*50;y+=(R()-.5)*50;g.lineTo(x,y)}g.stroke()}});
 at.wrapS=at.wrapT=T.RepeatWrapping;at.repeat.set(960,960);at.anisotropy=8;ground.material.map=at;ground.material.color.set(0xffffff);ground.material.needsUpdate=true}
@@ -810,7 +826,7 @@ setInterval(()=>{let talk=false;for(const id in voice.an)if(lvl(voice.an[id])>.0
 const unlock=()=>{for(const id in voice.audio){const a=voice.audio[id],p=a.play&&a.play();if(p&&p.catch)p.catch(()=>{})}if(vac&&vac.state=='suspended')vac.resume()};addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
 const sndB=mk2('button','padding:3px 7px;font-size:12px','\ud83d\udd0a');chHead.insertBefore(sndB,hideB);sndB.onclick=()=>{sndB.blur();cfg.vol=cfg.vol?0:2;apply();refresh();sndB.textContent=cfg.vol?'\ud83d\udd0a':'\ud83d\udd07'};sndB.textContent=cfg.vol?'\ud83d\udd0a':'\ud83d\udd07';
 const inv=nb('Einladungslink kopieren',()=>{if(!net.room)return say2('Erstelle oder betritt zuerst einen Raum.');const u=(typeof location!=='undefined'?location.href.split('#')[0]:'')+'#raum='+net.room;try{navigator.clipboard.writeText(u).then(()=>say2('Link kopiert: '+u),()=>say2('Link: '+u))}catch(e){say2('Link: '+u)}},'background:#fff');nets.insertBefore(inv,status);
-{const hm=typeof location!=='undefined'&&(location.hash||'').match(/raum=([A-Za-z0-9]{4})/);if(hm)setTimeout(()=>{nets.style.display='block';cin.value=hm[1].toUpperCase();joinRoom(hm[1].toUpperCase())},2500)}
+{const hm=typeof location!=='undefined'&&(location.hash||'').match(/raum=([A-Za-z0-9]{4})/);if(hm)gateThen(()=>setTimeout(()=>{nets.style.display='block';cin.value=hm[1].toUpperCase();joinRoom(hm[1].toUpperCase())},2500))}
 let last=performance.now();
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,Math.max(0,((now||last)-last)/1000));last=now||last;if(showFps)fpsTick(dt);
 if(run){t+=dt;cool-=dt;shock-=dt;yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*2.4*sens*dt;pitch=T.MathUtils.clamp(pitch+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.6*sens*dt,-1.1,1.2);if((fire||keys.KeyF)&&cool<=0&&!intro)shoot();if(!intro){physics(dt/2);physics(dt/2)}world(dt);if(intro)introStep(dt)}
