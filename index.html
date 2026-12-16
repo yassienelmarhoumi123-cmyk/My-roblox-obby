@@ -36,13 +36,13 @@ An Hauswänden mit <b>W</b> hochlaufen. <b>P</b> pausiert.<br><b>R</b> Salto in 
 <script>
 const PEEROPT={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
 function _f(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return 4294967296*(2097151&h2)+(h1>>>0)}
-const _h=1437462*1000000000+118827389;let unlocked=false;const _w=[];
+const _h=8643781783850792;let unlocked=false;const _w=[];
 function _q(fn){if(unlocked)fn();else _w.push(fn)}
 function _v(c){if(String(_f(String.fromCharCode(109,97,100,100,111,120,45)+String(c).trim()))!==String(_h))return false;unlocked=true;gate.style.display='none';_w.splice(0).forEach(fn=>fn());return true}
 const gate=document.createElement('div');gate.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:radial-gradient(circle at 50% 30%,#3a0d1e,#0a0612 70%);color:#fff;text-align:center;padding:20px';
 const g1=document.createElement('div');g1.textContent='MADDOX BANN';g1.style.cssText='font:italic 900 clamp(40px,12vw,110px) system-ui;color:#ff3045;text-shadow:5px 5px 0 #4a0a18';
 const g2=document.createElement('div');g2.textContent='Zugang nur mit Code';g2.style.cssText='font:600 18px system-ui;letter-spacing:.2em;color:#ffb3bd';
-const gi=document.createElement('input');gi.type='password';gi.inputMode='numeric';gi.maxLength=4;gi.placeholder='\u2022\u2022\u2022\u2022';gi.style.cssText='font:700 32px system-ui;width:190px;text-align:center;letter-spacing:12px;padding:10px;border:2px solid #ff3045;border-radius:10px;background:#140a14;color:#fff';
+const gi=document.createElement('input');gi.type='password';gi.maxLength=4;gi.placeholder='****';gi.style.cssText='font:700 32px system-ui;width:190px;text-align:center;letter-spacing:12px;padding:10px;border:2px solid #ff3045;border-radius:10px;background:#140a14;color:#fff';
 const gl=document.createElement('label');gl.style.cssText='font:15px system-ui;color:#ddd';const gc=document.createElement('input');gc.type='checkbox';gl.append(gc,document.createTextNode(' Auf diesem Ger\u00e4t merken'));
 const gb=document.createElement('button');gb.textContent='Eintreten';const gm=document.createElement('div');gm.style.cssText='min-height:22px;color:#ff8a8a;font:600 16px system-ui';
 gate.append(g1,g2,gi,gl,gb,gm);document.body.append(gate);
