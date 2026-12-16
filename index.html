@@ -436,11 +436,41 @@ if(dt>.028)slow+=dt;else slow=Math.max(0,slow-dt*.5);if(slow>3&&level<2){slow=0;
 if((mapT-=dt)>0)return;mapT=.08;mg.setTransform(1,0,0,1,0,0);mg.clearRect(0,0,300,300);mg.translate(150,150);mg.rotate(yaw);const k=.6;
 const dot2=(p,c,r)=>{let x=(p.x-P.pos.x)*k,z=(p.z-P.pos.z)*k;const l=Math.hypot(x,z);if(l>135){x*=135/l;z*=135/l}mg.fillStyle=c;mg.beginPath();mg.arc(x,z,r,0,7);mg.fill()};
 mg.fillStyle='#4a5268';for(const b of boxes){if(b.min.y)continue;const x=(b.min.x-P.pos.x)*k,z=(b.min.z-P.pos.z)*k;if(x*x+z*z<36000)mg.fillRect(x,z,(b.max.x-b.min.x)*k,(b.max.z-b.min.z)*k)}
-for(const r of rings)if(r.off<=0&&r.m.position.distanceTo(P.pos)<180)dot2(r.m.position,'#ffc928',5);for(const d of drones)dot2(d.m.position,'#ff2a3a',d.boss?14:7);for(const m of marks)dot2(m.position,'#40ffd0',10);
+for(const r of rings)if(r.off<=0&&r.m.position.distanceTo(P.pos)<180)dot2(r.m.position,'#ffc928',5);for(const d of drones)dot2(d.m.position,'#ff2a3a',d.boss?14:7);for(const m of marks)dot2(m.position,'#40ffd0',10);dot2(statuePos,'#f4f0e8',12);
 mg.setTransform(1,0,0,1,150,150);mg.fillStyle='#fff';mg.beginPath();mg.moveTo(0,-12);mg.lineTo(8,9);mg.lineTo(-8,9);mg.fill()}
 const parks=[];for(let i=-N;i<N;i++)for(let j=-N;j<N;j++)if(park(i,j)&&!wet(i*G+30,j*G+30)&&(Math.abs(i*G+30)>40||Math.abs(j*G+30)>40))parks.push({x:i*G+30,z:j*G+30});
 const near2=(x0,z0,x=x0*N/12,z=z0*N/12)=>parks.splice(parks.indexOf(parks.reduce((a,b)=>Math.hypot(b.x-x,b.z-z)<Math.hypot(a.x-x,a.z-z)?b:a)),1)[0];
 const places=[['Volt-Turm',350,-350],['Riesenrad',-420,-300],['Uhrturm',-350,380],['Ferrums Fabrik',480,420]].map(([n,x,z])=>({n,...near2(x,z),found:false}));
+
+const statuePos=near2(120,450);
+{
+const marble=new T.MeshStandardMaterial({color:0xf0eee8,roughness:.72}),coat=new T.MeshStandardMaterial({color:0xf7f5ef,roughness:.82}),seam=new T.MeshStandardMaterial({color:0x9d978c,roughness:.8}),skin=new T.MeshStandardMaterial({color:0xc99779,roughness:.9}),hair=new T.MeshStandardMaterial({color:0x29272a,roughness:.85}),dark=new T.MeshStandardMaterial({color:0x292a2b,roughness:.7}),plaque=new T.MeshStandardMaterial({color:0x282d35,metalness:.55,roughness:.4});
+const base=new T.Mesh(new T.CylinderGeometry(11,12,2.4,48),marble);base.position.set(statuePos.x,1.2,statuePos.z);base.castShadow=base.receiveShadow=true;scene.add(base);
+const step=new T.Mesh(new T.CylinderGeometry(8.8,9.5,1.2,48),seam);step.position.set(statuePos.x,3,statuePos.z);step.castShadow=true;scene.add(step);
+const g=new T.Group();g.position.set(statuePos.x,3.6,statuePos.z);scene.add(g);
+const part=(geo,mat,x,y,z,sx=1,sy=sx,sz=sx)=>dp(g,geo,mat,x,y,z,sx,sy,sz);
+const link=(a,b,r,mat)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),m=new T.Mesh(new T.CylinderGeometry(r*.82,r,v.length(),16),mat);m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());m.castShadow=true;g.add(m);return m};
+part(new T.BoxGeometry(3.2,1.0,1.8),coat,0,1.1,0);
+for(const x of[-.88,.88]){part(new T.CylinderGeometry(.66,.72,5.4,20),coat,x,-2.05,0,.92,1,.95);part(new T.BoxGeometry(1.35,.72,2.15),marble,x,-4.95,.35,1,1,1)}
+part(new T.SphereGeometry(1,24,18),coat,0,4.35,0,1.8,2.45,1.05);
+part(new T.SphereGeometry(1,20,16),coat,0,6.45,0,1.9,.78,.85);
+for(const x of[-1,1]){link([x*1.65,5.9,0],[x*2.15,3.5,.06],.62,coat);link([x*2.15,3.5,.06],[x*2.28,1.55,.18],.48,coat);part(new T.SphereGeometry(.48,18,14),skin,x*2.28,1.2,.22,.85,1.1,.72);part(new T.SphereGeometry(.13,14,10),dark,x*1.25,5.95,.72,.7,1,.45)}
+part(new T.TorusGeometry(1.12,.34,12,32),coat,0,6.3,-.15).rotation.x=Math.PI/2;
+part(new T.BoxGeometry(.13,4.5,.08),seam,0,4.15,.88);
+for(const y of[5.7,4.65,3.55,2.65])part(new T.SphereGeometry(.16,12,10),dark,-.82,y,.79);
+part(new T.BoxGeometry(.55,.38,.16),seam,.18,6.1,.74);part(new T.BoxGeometry(.42,.34,.12),dark,-.55,6.55,.6);
+part(new T.CylinderGeometry(.48,.55,.72,20),skin,0,7.15,.05);
+part(new T.SphereGeometry(1,32,24),skin,0,8.35,.08,.91,1.18,.83);
+part(new T.SphereGeometry(.93,24,16),hair,0,9.12,-.02,.98,.46,.88);
+part(new T.SphereGeometry(.72,20,14),hair,0,8.82,-.56,.95,.56,.45);
+for(const x of[-.9,.9])part(new T.SphereGeometry(.2,12,10),skin,x,8.25,.04);
+for(const x of[-.34,.34])part(new T.SphereGeometry(.075,10,8),dark,x,8.52,.79,.8,.8,.4);
+part(new T.SphereGeometry(.12,12,10),skin,0,8.18,.83,.8,1.2,.7);
+part(new T.TorusGeometry(.24,.045,8,18),dark,0,7.92,.78).scale.set(.8,.45,.5);
+const sign=new T.Mesh(new T.BoxGeometry(7.5,1.25,.22),plaque);sign.position.set(statuePos.x,4.15,statuePos.z+9.1);scene.add(sign);
+const cv=document.createElement('canvas');cv.width=512;cv.height=96;const ctx=cv.getContext('2d');ctx.fillStyle='#252b35';ctx.fillRect(0,0,512,96);ctx.fillStyle='#f4f0e7';ctx.font='bold 54px system-ui';ctx.textAlign='center';ctx.fillText('TIMGIOH',256,66);const signTexture=new T.CanvasTexture(cv);const labelMesh=new T.Mesh(new T.PlaneGeometry(7.2,1.2),new T.MeshBasicMaterial({map:signTexture,transparent:true}));labelMesh.position.set(statuePos.x,4.16,statuePos.z+9.23);scene.add(labelMesh);
+}
+
 {const[a,b,c,d]=places;block(a.x,a.z,18,18,200);block(a.x,a.z,10,10,70,200);dp(scene,sph,hot,a.x,278,a.z,7);for(const y of[120,180,230])dp(scene,new T.TorusGeometry(14,.8,8,40),gold,a.x,y,a.z).rotation.x=Math.PI/2;
 block(c.x,c.z,16,16,110);for(const s of[-1,1]){const f=dp(scene,new T.CylinderGeometry(6,6,.5,32).rotateX(Math.PI/2),carParts[8][1],c.x,100,c.z+s*8.4);dp(f,new T.BoxGeometry(.5,4.5,.3),black,0,2,s*.4);dp(f,new T.BoxGeometry(3.4,.5,.3),black,1.5,0,s*.4)}dp(scene,new T.ConeGeometry(13,24,4),shell,c.x,122,c.z).rotation.y=Math.PI/4;
 for(const[x,z]of[[-12,-8],[12,-8],[0,12]]){block(d.x+x,d.z+z,16,16,30);dp(scene,new T.CylinderGeometry(2.5,3.5,45,12),shell,d.x+x,52,d.z+z);dp(scene,new T.TorusGeometry(3,.7,8,20),hot,d.x+x,74,d.z+z).rotation.x=Math.PI/2}}
@@ -500,6 +530,7 @@ const label=(s,x,y,c,f=14)=>{bg.font='bold '+f+'px system-ui';bg.textAlign='cent
 for(const[s,x,z]of[['GLASVIERTEL',420,-150],['ALTSTADT',-300,80],['NORDHAFEN',0,-650],['SÜDPARK',0,600]])label(s,X(x),Z(z),'#1d2540aa',17);
 const pin=(p,c,s,icon)=>{const x=X(p.x),y=Z(p.z);circ(x,y,4,'#0005');bg.fillStyle=c;bg.beginPath();bg.moveTo(x,y);bg.lineTo(x-s*.7,y-s*1.3);bg.lineTo(x+s*.7,y-s*1.3);bg.fill();circ(x,y-s*1.7,s,c);circ(x,y-s*1.7,s*.72,'#fff');bg.font=s+'px system-ui';bg.textAlign='center';bg.fillStyle='#222';bg.fillText(icon,x,y-s*1.35)};
 places.forEach((p,i)=>{pin(p,p.found?'#1f9d55':'#e0901a',18,['⚡','🎡','🕐','🏭'][i]);label(p.n,X(p.x),Z(p.z)+18,'#1d2540')});
+pin(statuePos,'#f4f0e8',20,'T');label('TIMGIOH-STATUE',X(statuePos.x),Z(statuePos.z)+34,'#1d2540');
 for(const m of marks)pin(m.position,'#c0121f',15,'★');for(const d of drones)circ(X(d.m.position.x),Z(d.m.position.z),6,'#e0001a');if(way){pin(way,'#1668e0',16,'⚑');bg.setLineDash([10,8]);bg.strokeStyle='#1668e0';bg.lineWidth=4;bg.beginPath();bg.moveTo(X(P.pos.x),Z(P.pos.z));bg.lineTo(X(way.x),Z(way.z));bg.stroke();bg.setLineDash([])}
 const px=X(P.pos.x),pz=Z(P.pos.z);circ(px,pz,22,'#c0121f44');bg.save();bg.translate(px,pz);bg.rotate(-yaw);bg.fillStyle='#c0121f';bg.strokeStyle='#fff';bg.lineWidth=3;bg.beginPath();bg.moveTo(0,-17);bg.lineTo(12,12);bg.lineTo(0,6);bg.lineTo(-12,12);bg.closePath();bg.fill();bg.stroke();bg.restore();
 label('Antippen = Ziel · Ziehen = verschieben · K = zurück',w/2,30,'#1d2540ee');circ(w-40,40,24,'#1d2540');bg.fillStyle='#fff';bg.font='bold 18px system-ui';bg.fillText('N↑',w-40,46)};
