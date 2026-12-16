@@ -34,6 +34,7 @@ An Hauswänden mit <b>W</b> hochlaufen. <b>P</b> pausiert.<br><b>R</b> Salto in 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
+const PEEROPT={config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},{urls:'turn:openrelay.metered.ca:443?transport=tcp',username:'openrelayproject',credential:'openrelayproject'}]}};
 let SZ=2;try{const j=JSON.parse(localStorage.getItem('volt_cfg')||'{}');if(j.sizeSet&&j.size>=0&&j.size<=3)SZ=j.size}catch(e){}const NN=[12,15,18,24][SZ];
 let seeded=true,seedS=20261215;const rng=()=>{seedS|=0;seedS=seedS+0x6D2B79F5|0;let t=Math.imul(seedS^seedS>>>15,1|seedS);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const T=THREE,V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),R=()=>seeded?rng():Math.random(),$=id=>document.getElementById(id);
@@ -172,7 +173,7 @@ const W=[{n:'Plasmablaster',cd:.11,dmg:12,c:0x6fffe0,num:1,sp:.008},{n:'Streusch
 
 // Ton
 let ac;function beep(f,d,type='sawtooth',v=.05){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;
-o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f/4,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start();o.stop(n+d)}
+o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f/4,n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(audioOut());o.start();o.stop(n+d)}
 
 // Eingabe
 const el=ren.domElement;
@@ -397,7 +398,7 @@ const cordA=cord(.09,0xffffff,1),cordB=cord(.28,0xff3045,.4),aimMark=new T.Sprit
 let ext=0,lastA=null,retry=0,wind=null,dashCd=0;const UP=V(0,1,0);
 addEventListener('keydown',e=>{if(run&&!e.repeat&&e.code.startsWith('Shift')&&!anchor&&!P.ground&&dashCd<=0){dashCd=1.2;P.vel.addScaledVector(aimDir(),35);P.vel.y+=8;wave3(P.pos,0x80e0ff,9);beep(800,.3,'sawtooth',.07);shake=.3}});
 function target(){const ideal=P.pos.clone().addScaledVector(fwd(),38).add(V(0,38+Math.max(0,-pitch)*30,0));let best=null,bd=75;for(const b of boxes){const q=ideal.clone().clamp(b.min,b.max);if(q.y<P.pos.y+9)continue;const d=q.distanceTo(ideal);if(d<bd){bd=d;best=q}}return best}
-function blow(sp){if(!ac)return;if(!wind){const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=R()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;s.loop=true;f.type='bandpass';f.Q.value=.6;g.gain.value=0;s.connect(f).connect(g).connect(ac.destination);s.start();wind={f,g}}
+function blow(sp){if(!ac||!cfg.wind)return;if(!wind){const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=R()*2-1;const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;s.loop=true;f.type='bandpass';f.Q.value=.6;g.gain.value=0;s.connect(f).connect(g).connect(audioOut());s.start();wind={f,g}}
 const n=ac.currentTime;wind.g.gain.cancelScheduledValues(n);wind.g.gain.setTargetAtTime(Math.min(.22,Math.max(0,sp-18)*.003),n,.1);wind.g.gain.setTargetAtTime(0,n+.25,.08);wind.f.frequency.setTargetAtTime(300+sp*14,n,.1)}
 function swing(dt){const held=keys.Space||keys.M2,sp=P.vel.length();dashCd-=dt;retry-=dt;blow(sp);
 if(held&&!P.ground&&retry<=0){if(anchor&&P.vel.y>5&&P.pos.y>anchor.y-len*.45){release();attach();retry=.35}else if(!anchor&&P.vel.y<-6){if(target())attach();retry=.25}}
@@ -411,7 +412,7 @@ const map=document.createElement('canvas');map.width=map.height=300;map.classNam
 const hurtFx=document.createElement('div');hurtFx.className='h';hurtFx.style.cssText='inset:0;opacity:0;background:radial-gradient(transparent 45%,#e0001acc)';document.body.insertBefore(hurtFx,$('ov'));
 let lastHp=100,beatT=0,step=0,music=true,slow=0,level=0,mapT=0;
 addEventListener('keydown',e=>{if(run&&!e.repeat&&e.code=='KeyM')music=!music});
-function note(f,d,type,v){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(ac.destination);o.start();o.stop(n+d)}
+function note(f,d,type,v){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(g).connect(audioOut());o.start();o.stop(n+d)}
 function hud2(dt){const fight=drones.length>0;
 if(music&&(beatT-=dt)<=0){beatT=fight?.21:.3;const root=[110,87.3,130.8,98][(step>>4)%4];if(step%4==0)beep(120,.14,'sine',.14);if(step%2==0)note(root/2,.22,'triangle',.07);const m=[0,7,12,15,12,7,19,12][(step*3)%8];note(root*2*2**(m/12),.16,'square',fight?.018:.012);step++}
 if(P.hp<lastHp-1)hurtFx.style.opacity=1;lastHp=P.hp;hurtFx.style.opacity=Math.max(0,hurtFx.style.opacity-dt*2);
@@ -616,14 +617,14 @@ if(s==0||s==2||s==6)for(let k=0;k<20&&inside(p);k++)p.y+=5;
 cam.lookAt(look);cam.fov=fov;cam.updateProjectionMatrix();sky.position.copy(p);sun.position.copy(look).add(V(60,90,-40));sun.target.position.copy(look);
 cordA.visible=cordB.visible=!!anchor;if(anchor){const a=armR.localToWorld(V(0,-1.2,0)),d=anchor.clone().sub(a);for(const m of[cordA,cordB]){m.position.copy(a).addScaledVector(d,.5);m.scale.set(1,d.length(),1);m.quaternion.setFromUnitVectors(UP,d.clone().normalize())}}
 fade.style.opacity=Math.max(0,1-Math.min(u,CUTS[s+1]-tr)*3.5);cine.children[1].innerHTML=text};
-let aimCos=.99,sens=1,camD=7,fxOn=true,sfx=true,showFps=false,fpsT=0,fpsN=0;
-const cfg={tod:1,film:1,size:SZ,aim:1,esp:1,q:1,shadow:1,far:1,people:1,cars:1,fx:1,auto:1,music:1,sfx:1,map:1,fps:0,sens:1,cam:1};
+let master=null,duck=false,aimCos=.99,sens=1,camD=7,fxOn=true,sfx=true,showFps=false,fpsT=0,fpsN=0;
+const cfg={vol:2,wind:1,duck:1,tod:1,film:1,size:SZ,aim:1,esp:1,q:1,shadow:1,far:1,people:1,cars:1,fx:1,auto:1,music:1,sfx:1,map:1,fps:0,sens:1,cam:1};
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('volt_cfg')||'{}'))}catch(e){}
 const beep0=beep;beep=function(...a){if(sfx)beep0(...a)};const note0=note;note=function(...a){if(sfx)note0(...a)};
 let skip=0;const flash0=flash;flash=function(...a){if(fxOn||(skip++%3)==0)flash0(...a)};
 const fpsBox=document.createElement('div');fpsBox.className='h';fpsBox.style.cssText='left:50%;top:6px;margin-left:-30px';document.body.insertBefore(fpsBox,$('ov'));
-const OA=['Aus','An'],rows=[['q','Auflösung',['Niedrig','Mittel','Hoch']],['shadow','Schatten',OA],['far','Sichtweite',['Kurz','Mittel','Weit']],['fx','Effekte',['Wenig','Voll']],['people','Fußgänger',OA],['cars','Autos',OA],['auto','Automatisch gegen Ruckeln',OA],['music','Musik',OA],['sfx','Töne',OA],['size','Kartengröße (Neuladen nötig)',['Klein','Groß','Riesig','Mega']],['tod','Tageszeit',['Morgen','Mittag','Abend']],['film','Filmlook (Farben)',OA],['aim','Zielhilfe',['Aus','Leicht','Mittel']],['esp','Spieler-Markierung',OA],['sens','Kamera-Tempo',['Langsam','Normal','Schnell']],['cam','Kamera-Abstand',['Nah','Normal','Weit']],['map','Minikarte',OA],['fps','FPS-Anzeige',OA]];
-function apply(){setTOD(cfg.tod);ren.toneMapping=cfg.film?T.ACESFilmicToneMapping:T.NoToneMapping;ren.toneMappingExposure=1.12;aimCos=[2,.993,.985][cfg.aim];ren.setPixelRatio(Math.min(devicePixelRatio,[.75,1,1.6][cfg.q]));size();sun.castShadow=!!cfg.shadow;
+const OA=['Aus','An'],rows=[['q','Auflösung',['Niedrig','Mittel','Hoch']],['shadow','Schatten',OA],['far','Sichtweite',['Kurz','Mittel','Weit']],['fx','Effekte',['Wenig','Voll']],['people','Fußgänger',OA],['cars','Autos',OA],['auto','Automatisch gegen Ruckeln',OA],['vol','Gesamt-Lautstärke',['Aus','Leise','Normal','Laut']],['music','Musik',OA],['sfx','Effekt-Töne',OA],['wind','Windgeräusch',OA],['duck','Spiel leiser bei Sprachchat',OA],['size','Kartengröße (Neuladen nötig)',['Klein','Groß','Riesig','Mega']],['tod','Tageszeit',['Morgen','Mittag','Abend']],['film','Filmlook (Farben)',OA],['aim','Zielhilfe',['Aus','Leicht','Mittel']],['esp','Spieler-Markierung',OA],['sens','Kamera-Tempo',['Langsam','Normal','Schnell']],['cam','Kamera-Abstand',['Nah','Normal','Weit']],['map','Minikarte',OA],['fps','FPS-Anzeige',OA]];
+function apply(){setVol();setTOD(cfg.tod);ren.toneMapping=cfg.film?T.ACESFilmicToneMapping:T.NoToneMapping;ren.toneMappingExposure=1.12;aimCos=[2,.993,.985][cfg.aim];ren.setPixelRatio(Math.min(devicePixelRatio,[.75,1,1.6][cfg.q]));size();sun.castShadow=!!cfg.shadow;
 scene.fog.near=[150,300,450][cfg.far];scene.fog.far=[700,1500,2200][cfg.far];fxOn=!!cfg.fx;sfx=!!cfg.sfx;music=!!cfg.music;level=cfg.auto?0:2;
 for(const k of kinds)for(const im of k.ims)im.visible=!!cfg.people;for(const c of carMeshes)c.im.visible=!!cfg.cars;
 sens=[.6,1,1.6][cfg.sens];camD=[5,7,11][cfg.cam];map.style.display=cfg.map?'':'none';showFps=!!cfg.fps;fpsBox.style.display=showFps?'':'none';
@@ -659,13 +660,13 @@ function mine(){const r=v=>+v.toFixed(1);return{id:net.id,n:net.n,c:net.c,x:r(P.
 function leave(){try{net.peer&&net.peer.destroy()}catch(e){}net.peer=null;vclose();net.c=0;skinHero(hero,0);net.pvp=false;net.kills={};net.host=false;net.conns=[];net.hostConn=null;net.room='';net.last={};for(const id in net.pl)drop(id);say2('Nicht verbunden')}
 function need(){if(typeof Peer==='undefined'){say2('Netzwerk-Bibliothek nicht geladen. Mehrspieler funktioniert nur auf deiner Website (nicht im Vorschaufenster).');return false}net.n=(nin.value||net.n).slice(0,14);return true}
 function hostRoom(tries=0){if(!need())return;leave();const code=Array.from({length:4},()=>CH[Math.random()*CH.length|0]).join('');say2('Raum wird erstellt …');
-const p=new Peer('voltlaeufer-'+code);net.peer=p;vhook(p);p.on('open',id=>{net.id=id;net.host=true;net.room=code;say2('Raum bereit. Gib diesen Code weiter, dann auf „Losschwingen“ tippen.')});
+const p=new Peer('voltlaeufer-'+code,PEEROPT);net.peer=p;vhook(p);p.on('open',id=>{net.id=id;net.host=true;net.room=code;say2('Raum bereit. Gib diesen Code weiter, dann auf „Losschwingen“ tippen.')});
 p.on('error',e=>{if(e.type=='unavailable-id'&&tries<5)hostRoom(tries+1);else say2('Fehler: '+e.type)});
 p.on('connection',c=>{if(net.conns.length>=5){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300)});return}net.conns.push(c);c.col=1+(net.conns.length-1)%3;c.on('open',()=>c.send({t:'c',c:c.col,size:SZ}));
 c.on('data',d=>{if(d.t=='p'){d.s.id=c.peer;d.s.c=c.col;net.last[c.peer]=d.s;netApply(d.s)}else if(d.t=='s'){shotIn(d);for(const o of net.conns)if(o!==c&&o.open)o.send(d)}else if(d.t=='d')addKill(d.by)});
 c.on('close',()=>{net.conns=net.conns.filter(x=>x!==c);delete net.last[c.peer];drop(c.peer);info2()})})}
 function joinRoom(code){if(!need())return;if(code.length!=4)return say2('Bitte den 4-stelligen Code eingeben.');leave();say2('Verbinde …');
-const p=new Peer();net.peer=p;vhook(p);p.on('open',id=>{net.id=id;const c=p.connect('voltlaeufer-'+code);net.hostConn=c;
+const p=new Peer(undefined,PEEROPT);net.peer=p;vhook(p);p.on('open',id=>{net.id=id;const c=p.connect('voltlaeufer-'+code);net.hostConn=c;
 const t=setTimeout(()=>{if(!c.open){say2('Raum nicht gefunden oder Verbindung blockiert.');leave()}},12000);
 c.on('open',()=>{clearTimeout(t);net.room=code;say2('Verbunden! Auf „Losschwingen“ tippen.')});
 c.on('data',d=>{if(d.t=='a'){net.pvp=!!d.pvp;net.kills=d.k||{};for(const s of d.l){if(s.id!=net.id)netApply(s)}}else if(d.t=='c'){if(d.size!==undefined&&d.size!==SZ){cfg.size=d.size;cfg.sizeSet=1;try{localStorage.setItem('volt_cfg',JSON.stringify(cfg))}catch(e){}say2('Dieser Raum nutzt eine andere Kartengröße. Bitte Seite neu laden und erneut beitreten.');leave();return}net.c=d.c;skinHero(hero,d.c)}else if(d.t=='s')shotIn(d);else if(d.t=='full'){say2('Der Raum ist voll.');leave()}});
@@ -740,16 +741,16 @@ for(let i=0;i<20&&inside(p);i++)p.y+=5;p.add(rnd(shake*.6));cam.lookAt(look);cam
 const talk1=talk;talk=function(dt){talk1(dt);const b=drones.find(d=>d.boss);bossHud.style.display=b&&!intro?'block':'none';if(b)bossHud.firstElementChild.style.width=Math.max(0,b.hp/9)+'%'};
 
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName=='INPUT')e.stopPropagation()},true);addEventListener('keyup',e=>{if(e.target&&e.target.tagName=='INPUT')e.stopPropagation()},true);
-const voice={mode:0,stream:null,calls:{},audio:{},tried:{}};
-function vcall(call,id){voice.calls[id]=call;call.on('stream',st=>{let a=voice.audio[id];if(!a){a=voice.audio[id]=new Audio();a.autoplay=true}a.srcObject=st;const pr=a.play&&a.play();if(pr&&pr.catch)pr.catch(()=>{})});call.on('close',()=>{delete voice.calls[id]});call.on('error',()=>{delete voice.calls[id]})}
+const voice={mode:0,stream:null,calls:{},audio:{},tried:{},an:{},me:null};
+function vcall(call,id){voice.calls[id]=call;call.on('stream',st=>{let a=voice.audio[id];if(!a){a=voice.audio[id]=new Audio();a.autoplay=true;a.setAttribute('playsinline','')}a.srcObject=st;const pr=a.play&&a.play();if(pr&&pr.catch)pr.catch(()=>addLine('System','Tippe kurz irgendwo auf den Bildschirm, damit du die Sprache hörst.','sys'));voice.an[id]=mkAn(st);addLine('System','Sprachverbindung mit '+(net.pl[id]?net.pl[id].n:'einem Spieler')+' steht.','sys')});const gone=()=>{delete voice.calls[id];delete voice.an[id]};call.on('close',gone);call.on('error',gone)}
 function vhook(p){p.on('call',c=>{try{c.answer(voice.stream||undefined)}catch(e){}vcall(c,c.peer)})}
 function vclose(){for(const id in voice.calls){try{voice.calls[id].close()}catch(e){}}voice.calls={};voice.tried={};for(const id in voice.audio){try{voice.audio[id].srcObject=null}catch(e){}}voice.audio={}}
 function vtrack(on){if(voice.stream)voice.stream.getAudioTracks().forEach(t=>t.enabled=on)}
 async function micMode(m){const labels=['\ud83c\udfa4 Aus','\ud83c\udfa4 Halten (V)','\ud83c\udfa4 Offen'];
 if(m==0){if(voice.stream)voice.stream.getTracks().forEach(t=>t.stop());voice.stream=null;voice.mode=0;micB.textContent=labels[0];return}
 if(typeof navigator==='undefined'||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){addLine('System','Dein Browser erlaubt hier kein Mikrofon.','sys');return}
-try{if(!voice.stream)voice.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){addLine('System','Mikrofon nicht erlaubt.','sys');voice.mode=0;micB.textContent=labels[0];return}
-voice.mode=m;vtrack(m==2);micB.textContent=labels[m];voice.tried={};voiceSync()}
+try{if(!voice.stream)voice.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){addLine('System',window.isSecureContext===false?'Das Mikrofon braucht eine https-Seite (zum Beispiel GitHub Pages).':'Mikrofon nicht erlaubt oder nicht gefunden ('+(e&&e.name)+'). Erlaube es im Browser.','sys');voice.mode=0;micB.textContent=labels[0];return}
+voice.mode=m;vtrack(m==2);voice.me=mkAn(voice.stream);if(!net.room)addLine('System','Sprachchat läuft in Mehrspieler-Räumen. Erstelle oder betritt einen Raum, dann verbindet er sich von selbst.','sys');micB.textContent=labels[m];voice.tried={};voiceSync()}
 function voiceSync(){if(!net.peer||!net.room||!voice.stream)return;const now=Date.now();for(const id in net.pl){const c=voice.calls[id];if(c&&c.open)continue;if(now-(voice.tried[id]||0)<10000)continue;voice.tried[id]=now;try{vcall(net.peer.call(id,voice.stream),id)}catch(e){}}}
 setInterval(voiceSync,3000);
 addEventListener('keydown',e=>{if(e.code=='KeyV'&&voice.mode==1&&!e.repeat)vtrack(true)});addEventListener('keyup',e=>{if(e.code=='KeyV'&&voice.mode==1)vtrack(false)});
@@ -762,7 +763,7 @@ chLog=mk2('div','height:130px;overflow-y:auto;background:#000b;padding:4px 6px;l
 chIn=mk2('input','flex:1;min-width:0;font-size:14px;padding:6px;border:0;outline:0'),chSend=mk2('button','padding:6px 10px;font-size:13px','Senden');chIn.maxLength=120;chIn.placeholder='Nachricht (C)';
 chHead.append(chT,micB,codeB,hideB);chRow.append(chIn,chSend);chBox.append(chHead,chLog,chRow);document.body.insertBefore(chBox,$('ov'));
 hideB.onclick=()=>{const h=chLog.style.display=='none';chLog.style.display=chRow.style.display=h?'':'none';hideB.textContent=h?'\u2013':'+'};
-micB.onclick=()=>{micB.blur();micMode((voice.mode+1)%3)};
+micB.onclick=()=>{micB.blur();micMode({0:2,2:1,1:0}[voice.mode])};
 codeB.onclick=()=>{codeB.blur();if(net.room)chatSend('Raum-Code: '+net.room+' \u2013 kommt rein!');else addLine('System','Du bist in keinem Raum. Erstelle erst einen im Mehrspieler-Men\u00fc.','sys')};
 function addLine(name,text,kind){const d=mk2('div','margin:1px 0');if(kind=='sys')d.style.color='#ffd040';
 if(kind!='sys'){const n=mk2('b',kind=='me'?'color:#9fe8ff;cursor:pointer':'color:#ff9a9a;cursor:pointer',name+': ');n.onclick=()=>{if(kind=='me')return;chat.muted.add(name);addLine('System',name+' ist stummgeschaltet (bis zum Neuladen).','sys')};d.append(n)}
@@ -781,11 +782,11 @@ function chatStop(){try{chat.peer&&chat.peer.destroy()}catch(e){}chat.peer=null;
 function again(){if(chat.retry)return;chat.retry=setTimeout(()=>{chat.retry=0;chatStart()},1000+Math.random()*3000)}
 function bcast(){const n=chat.conns.length+1;online(n);for(const c of chat.conns)if(c.open)c.send({t:'n',n})}
 function chatStart(){chatStop();if(typeof Peer==='undefined'){addLine('System','Chat nicht verf\u00fcgbar (Netzwerk-Bibliothek fehlt). Er funktioniert nur auf deiner Website.','sys');return}
-const p=new Peer('voltlaeufer-hub');chat.peer=p;
+const p=new Peer('voltlaeufer-hub',PEEROPT);chat.peer=p;
 p.on('open',()=>{chat.hub=true;online(1)});
 p.on('connection',c=>{chat.conns.push(c);let last=0;c.on('open',bcast);c.on('data',d=>{if(!d||d.t!=='m'||typeof d.x!=='string'||typeof d.n!=='string')return;const now=Date.now();if(now-last<1000)return;last=now;const m={t:'m',n:d.n.slice(0,14),x:d.x.slice(0,120)};incoming(m);for(const o of chat.conns)if(o!==c&&o.open)o.send(m)});c.on('close',()=>{chat.conns=chat.conns.filter(o=>o!==c);bcast()})});
 p.on('error',e=>{if(e.type=='unavailable-id'){try{p.destroy()}catch(_){}joinHub()}else{chatStop();again()}})}
-function joinHub(){const q=new Peer();chat.peer=q;q.on('open',()=>{const c=q.connect('voltlaeufer-hub');chat.up=c;c.on('open',()=>addLine('System','Mit dem Chat verbunden.','sys'));c.on('data',d=>{if(!d)return;if(d.t=='m')incoming(d);else if(d.t=='n')online(d.n)});c.on('close',()=>{chat.up=null;again()})});q.on('error',e=>{chatStop();again()})}
+function joinHub(){const q=new Peer(undefined,PEEROPT);chat.peer=q;q.on('open',()=>{const c=q.connect('voltlaeufer-hub');chat.up=c;c.on('open',()=>addLine('System','Mit dem Chat verbunden.','sys'));c.on('data',d=>{if(!d)return;if(d.t=='m')incoming(d);else if(d.t=='n')online(d.n)});c.on('close',()=>{chat.up=null;again()})});q.on('error',e=>{chatStop();again()})}
 addLine('System','\u00d6ffentlicher Chat f\u00fcr alle Spieler. Sei nett und gib keine privaten Daten weiter. Name antippen = stummschalten. Sprachchat und Chat verbinden Ger\u00e4te direkt, andere k\u00f6nnen dabei deine IP-Adresse sehen.','sys');
 setTimeout(chatStart,1500);
 
@@ -799,6 +800,17 @@ chHead.addEventListener('pointerdown',e=>{if(e.target.tagName=='BUTTON')return;d
 chHead.addEventListener('pointermove',e=>{if(!drag)return;const[x,y]=clamp(bx+e.clientX-sx,by+e.clientY-sy);place(x,y)});
 const up=()=>{if(!drag)return;drag=false;try{localStorage.setItem('volt_chat',JSON.stringify({l:parseFloat(chBox.style.left),t:parseFloat(chBox.style.top)}))}catch(e){}};chHead.addEventListener('pointerup',up);chHead.addEventListener('pointercancel',up);
 addEventListener('resize',()=>{if(chBox.style.left){const[x,y]=clamp(parseFloat(chBox.style.left),parseFloat(chBox.style.top));place(x,y)}})}
+
+let vac=null;
+function mkAn(stream){try{const C=window.AudioContext||window.webkitAudioContext;vac=vac||new C();const an=vac.createAnalyser();an.fftSize=256;vac.createMediaStreamSource(stream).connect(an);return an}catch(e){return null}}
+function lvl(an){if(!an)return 0;const d=new Uint8Array(an.frequencyBinCount);an.getByteFrequencyData(d);let t=0;for(const v of d)t+=v;return t/d.length/255}
+function audioOut(){if(!ac)return null;if(!master){master=ac.createGain();master.connect(ac.destination);master.gain.value=[0,.35,1,1.6][cfg.vol]}return master}
+function setVol(){if(!master||!ac)return;master.gain.setTargetAtTime([0,.35,1,1.6][cfg.vol]*(duck&&cfg.duck?.25:1),ac.currentTime,.06)}
+setInterval(()=>{let talk=false;for(const id in voice.an)if(lvl(voice.an[id])>.04)talk=true;duck=talk;setVol();if(voice.me)micB.style.background=voice.mode&&lvl(voice.me)>.04?'#40ff80':''},200);
+const unlock=()=>{for(const id in voice.audio){const a=voice.audio[id],p=a.play&&a.play();if(p&&p.catch)p.catch(()=>{})}if(vac&&vac.state=='suspended')vac.resume()};addEventListener('pointerdown',unlock,true);addEventListener('keydown',unlock,true);
+const sndB=mk2('button','padding:3px 7px;font-size:12px','\ud83d\udd0a');chHead.insertBefore(sndB,hideB);sndB.onclick=()=>{sndB.blur();cfg.vol=cfg.vol?0:2;apply();refresh();sndB.textContent=cfg.vol?'\ud83d\udd0a':'\ud83d\udd07'};sndB.textContent=cfg.vol?'\ud83d\udd0a':'\ud83d\udd07';
+const inv=nb('Einladungslink kopieren',()=>{if(!net.room)return say2('Erstelle oder betritt zuerst einen Raum.');const u=(typeof location!=='undefined'?location.href.split('#')[0]:'')+'#raum='+net.room;try{navigator.clipboard.writeText(u).then(()=>say2('Link kopiert: '+u),()=>say2('Link: '+u))}catch(e){say2('Link: '+u)}},'background:#fff');nets.insertBefore(inv,status);
+{const hm=typeof location!=='undefined'&&(location.hash||'').match(/raum=([A-Za-z0-9]{4})/);if(hm)setTimeout(()=>{nets.style.display='block';cin.value=hm[1].toUpperCase();joinRoom(hm[1].toUpperCase())},2500)}
 let last=performance.now();
 (function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,Math.max(0,((now||last)-last)/1000));last=now||last;if(showFps)fpsTick(dt);
 if(run){t+=dt;cool-=dt;shock-=dt;yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*2.4*sens*dt;pitch=T.MathUtils.clamp(pitch+((keys.ArrowDown?1:0)-(keys.ArrowUp?1:0))*1.6*sens*dt,-1.1,1.2);if((fire||keys.KeyF)&&cool<=0&&!intro)shoot();if(!intro){physics(dt/2);physics(dt/2)}world(dt);if(intro)introStep(dt)}
