@@ -1,96 +1,69 @@
 <!doctype html>
-<html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Sniper – First Person Prototype</title>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sniper – First Person</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070b;color:#eaf1fa;font-family:Inter,system-ui,Arial}
-#scene{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
-#hud{position:fixed;inset:0;pointer-events:none}
-#title{position:absolute;top:22px;left:24px;font-size:12px;letter-spacing:.24em;color:#aab8ca;text-transform:uppercase}
-#hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.12em;color:#8b9aab;text-align:center;white-space:nowrap}
-#dot{position:absolute;left:50%;top:50%;width:3px;height:3px;border-radius:50%;background:#c9e6ff;opacity:.4;transform:translate(-50%,-50%)}
-#shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,transparent 35%,#02040a99 100%)}
-@media(max-width:600px){#title{top:14px;left:14px;font-size:10px}#hint{bottom:14px;font-size:9px;white-space:normal;width:90%}}
-</style>
-</head>
-<body>
-<div id="scene"></div>
-<div id="hud"><div id="title">PROJECT • FIRST PERSON / VIEW MODEL</div><div id="dot"></div><div id="shade"></div><div id="hint">Maus bewegen oder Finger ziehen · Ansicht drehen</div></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script>
-(()=>{
-const host=document.getElementById('scene');
-if(!window.THREE){host.innerHTML='<div style="padding:30px;color:white">3D konnte nicht geladen werden. Bitte Internetverbindung prüfen.</div>';return}
-const T=THREE, scene=new T.Scene();scene.background=new T.Color(0x05070b);
-const camera=new T.PerspectiveCamera(54,innerWidth/innerHeight,.1,100);camera.position.set(0,0,0);
-const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
-scene.add(new T.HemisphereLight(0x9db8d8,0x151923,2.1));
-const key=new T.DirectionalLight(0xe4efff,3.2);key.position.set(-3,5,5);scene.add(key);
-const rim=new T.PointLight(0x2479ff,18,12);rim.position.set(2,1,2);scene.add(rim);
-const red=new T.PointLight(0xff3048,8,7);red.position.set(-2,-1,1);scene.add(red);
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b10;color:#eaf1fa;font-family:Inter,system-ui,Arial}#scene{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none}#title{position:absolute;top:22px;left:24px;font-size:11px;letter-spacing:.25em;color:#c3d0df;text-transform:uppercase}#hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.1em;color:#aab7c8;text-align:center}#shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,transparent 35%,#02040a99 100%)}@media(max-width:600px){#title{top:14px;left:14px;font-size:9px}#hint{bottom:14px;font-size:9px;width:90%}}
+</style></head><body><div id="scene"></div><div id="hud"><div id="title">FIRST PERSON • VIEW MODEL</div><div id="shade"></div><div id="hint">Maus bewegen oder Finger ziehen · Ansicht drehen</div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script>
+(()=>{const host=document.getElementById('scene');if(!window.THREE){host.textContent='3D konnte nicht geladen werden.';return}
+const T=THREE,scene=new T.Scene();scene.background=new T.Color(0x101923);scene.fog=new T.Fog(0x101923,8,28);
+const camera=new T.PerspectiveCamera(52,innerWidth/innerHeight,.1,80);camera.position.set(0,0,0);
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;host.appendChild(renderer.domElement);
+scene.add(new T.HemisphereLight(0xb9d3ee,0x222630,2.1));const key=new T.DirectionalLight(0xffe6ce,3.1);key.position.set(-3,5,4);scene.add(key);const rim=new T.PointLight(0x579bff,24,12);rim.position.set(2,1,1);scene.add(rim);const fill=new T.PointLight(0xffb477,8,8);fill.position.set(-2,-1,0);scene.add(fill);
+const bg=new T.Group();scene.add(bg);const floor=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:0x18202a,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.position.y=-3;bg.add(floor);
+for(let i=0;i<8;i++){const p=new T.Mesh(new T.BoxGeometry(.08,7,.08),new T.MeshStandardMaterial({color:0x33404d,metalness:.5,roughness:.6}));p.position.set(-7+i*2,-.2,-11);bg.add(p)}
 const rig=new T.Group();camera.add(rig);scene.add(camera);
-const mat=(c,m=0,r=.4)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
-const dark=mat(0x111722,.82,.28),metal=mat(0x343e4b,.9,.24),rubber=mat(0x080c12,.1,.78),glove=mat(0x171d26,.08,.8),seam=mat(0x46505c,.25,.58),glow=new T.MeshStandardMaterial({color:0x9bdcff,emissive:0x1465a5,emissiveIntensity:2,metalness:.5,roughness:.22});
-function box(parent,w,h,d,m,x,y,z,rx=0,ry=0,rz=0){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);parent.add(o);return o}
-function sphere(parent,x,y,z,sx,sy,sz,m){const o=new T.Mesh(new T.SphereGeometry(1,20,16),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o}
-function cyl(parent,rt,rb,len,m,x,y,z,rx=0,rz=0){const o=new T.Mesh(new T.CylinderGeometry(rt,rb,len,24),m);o.position.set(x,y,z);o.rotation.set(rx,0,rz);parent.add(o);return o}
-// Fictional, non-functional sci-fi prop: smooth shell and luminous design accents.
-const prop=new T.Group();rig.add(prop);prop.position.set(0,-.02,-1.25);prop.rotation.set(-.04,-.04,0);
-box(prop,.23,.22,1.05,dark,0,.03,0);
-box(prop,.29,.12,.62,metal,0,.08,-.12);
-box(prop,.18,.1,.42,rubber,0,-.11,.1);
-box(prop,.16,.17,.48,metal,0,.02,-.58);
-box(prop,.11,.08,.55,dark,0,.12,-.72);
-cyl(prop,.055,.055,.72,metal,0,.02,-1.02,Math.PI/2);
-cyl(prop,.066,.066,.16,dark,0,.02,-1.43,Math.PI/2);
-box(prop,.28,.16,.24,dark,0,.04,.48);
-box(prop,.16,.12,.32,metal,0,.02,.67);
-box(prop,.18,.19,.31,rubber,0,-.2,.36,.25);
-box(prop,.34,.12,.34,metal,0,.2,-.18);
-box(prop,.24,.13,.22,dark,0,.29,-.18);
-box(prop,.07,.07,.18,glow,0,.3,-.18);
-for(let i=0;i<3;i++){box(prop,.012,.018,.34,glow,.125+i*.012,.045,-.2,0,0,0)}
-// Abstract optic housing, intentionally smooth and decorative.
-cyl(prop,.16,.16,.24,dark,0,.27,-.48,Math.PI/2);
-cyl(prop,.135,.135,.08,metal,0,.27,-.48,Math.PI/2);
-cyl(prop,.11,.11,.018,glow,0,.27,-.48,Math.PI/2);
-for(let i=0;i<4;i++){const a=i*Math.PI/2;box(prop,.018,.025,.13,metal,Math.cos(a)*.12,.27+Math.sin(a)*.12,-.48,0,0,a)}
-// Hands: padded dark gloves, cuffs and articulated fingers; left hand supports the prop.
-function makeHand(side){
- const g=new T.Group();rig.add(g);
- const x=side<0?-.36:.34;
- const fore=sphere(g,x,-.62,-.52,.17,.18,.43,glove);fore.rotation.x=-.38;fore.rotation.z=side*.16;
- const cuff=box(g,.31,.2,.22,dark,x,-.55,-.25,0,0,side*.08);
- box(g,.27,.035,.16,seam,x,-.45,-.25,0,0,side*.08);
- const palm=sphere(g,x,-.36,-.82,.18,.15,.22,glove);palm.rotation.x=-.22;
- for(let i=0;i<4;i++){
-  const fx=x+(i-1.5)*.075;
-  const f=sphere(g,fx,-.39,-1.0,.045,.055,.17,glove);f.rotation.x=-.3;
-  sphere(g,fx,-.405,-1.13,.043,.05,.07,seam);
- }
- const thumb=sphere(g,x+side*.17,-.3,-.9,.065,.065,.16,glove);thumb.rotation.z=side*.65;thumb.rotation.x=-.3;
- for(let i=0;i<3;i++)box(g,.012,.012,.12,seam,x+(i-1)*.07,-.29,-.83,0,0,0);
- return g;
+const mat=(c,m=0,r=.5)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+const polymer=mat(0x171d25,.35,.42),metal=mat(0x48515d,.82,.27),edge=mat(0x77818c,.8,.25),rubber=mat(0x10151c,.05,.83),fabric=mat(0x252b32,.02,.92),stitch=mat(0x8c9298,.1,.75),skin=mat(0xc28b68,0,.7),glass=new T.MeshStandardMaterial({color:0x80b9dc,metalness:.7,roughness:.12,transparent:true,opacity:.8,emissive:0x102c48});
+function box(p,w,h,d,m,x,y,z,rx=0,ry=0,rz=0){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);p.add(o);return o}
+function ell(p,x,y,z,sx,sy,sz,m,rx=0,ry=0,rz=0){const o=new T.Mesh(new T.SphereGeometry(1,24,18),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);p.add(o);return o}
+function rod(p,a,b,r,m){const d=new T.Vector3().subVectors(b,a),o=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),16),m);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());p.add(o);return o}
+function cylZ(p,r,len,m,x,y,z){const o=new T.Mesh(new T.CylinderGeometry(r,r,len,32),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);p.add(o);return o}
+// Detailed but fictional non-functional long-range game prop: no working internal mechanism.
+const gun=new T.Group();rig.add(gun);gun.position.set(0,-.12,-1.55);gun.rotation.y=-.025;
+box(gun,.25,.24,1.08,polymer,0,.02,.12); // central body
+box(gun,.31,.16,.66,metal,0,.04,-.04);
+box(gun,.2,.17,.42,rubber,0,-.12,.52); // sculpted stock
+ell(gun,0,-.11,.72,.15,.13,.34,polymer,0,0,0);
+box(gun,.24,.22,.33,polymer,0,.01,.79);
+box(gun,.34,.12,.28,rubber,0,-.01,1.0);
+box(gun,.18,.12,.62,metal,0,.13,-.42);
+box(gun,.13,.09,.18,edge,0,.19,-.68);
+cylZ(gun,.052,.92,metal,0,.045,-1.0);
+cylZ(gun,.068,.18,polymer,0,.045,-1.52);
+cylZ(gun,.058,.025,edge,0,.045,-1.62);
+box(gun,.32,.16,.3,polymer,0,.22,-.28);
+box(gun,.24,.07,.22,metal,0,.32,-.28);
+box(gun,.07,.035,.28,edge,0,.365,-.29);
+for(let i=0;i<5;i++)box(gun,.012,.014,.32,edge,.13+i*.012,.05,-.36);
+const optic=new T.Group();gun.add(optic);optic.position.set(0,.35,-.48);
+cylZ(optic,.13,.48,polymer,0,0,0);cylZ(optic,.15,.09,metal,0,0,-.22);cylZ(optic,.15,.09,metal,0,0,.22);cylZ(optic,.115,.012,glass,0,0,-.27);
+for(let z of [-.13,.13]){const ring=new T.Mesh(new T.TorusGeometry(.14,.018,10,32),edge);ring.position.set(0,0,z);optic.add(ring)}
+box(gun,.16,.09,.2,rubber,0,.02,-.82);
+for(let i=0;i<3;i++)box(gun,.22,.018,.025,edge,0,-.13,.28+i*.08);
+// Forearms and believable gloved hands, built from palm, knuckles and articulated finger segments.
+function hand(side){const g=new T.Group();rig.add(g);const x=side<0?-.43:.43;
+const arm=ell(g,x,-.69,-.38,.18,.19,.48,fabric,-.22,0,side*.13);
+const cuff=ell(g,x,-.56,-.11,.19,.18,.18,polymer);box(g,.31,.035,.1,edge,x,-.48,-.13,0,0,side*.06);
+const palm=ell(g,x,-.42,-.75,.18,.14,.23,fabric,-.22,0,side*.06);
+ell(g,x,-.34,-.81,.16,.055,.15,polymer,-.22,0,0);
+for(let i=0;i<4;i++){const fx=x+(i-1.5)*.083;const length=[.17,.2,.19,.16][i];const z=-.94;
+ell(g,fx,-.43,z,.043,.052,length*.58,fabric,-.22,0,0);
+ell(g,fx,-.45,z-.09,.044,.05,.055,polymer,-.22,0,0);
+ell(g,fx,-.43,z-.16,.037,.044,.05,fabric,-.22,0,0);
+ell(g,fx,-.395,z+.005,.022,.012,.055,stitch,-.22,0,0);
 }
-const left=makeHand(-1),right=makeHand(1);
-left.position.set(-.12,.0,.02);right.position.set(.1,.0,.03);
-// Subtle wrist and prop idle motion only.
-let targetX=0,targetY=0,px=0,py=0;
-function pointer(x,y){targetX=Math.max(-.28,Math.min(.28,x/innerWidth-.5));targetY=Math.max(-.2,Math.min(.2,y/innerHeight-.5))}
-addEventListener('pointermove',e=>pointer(e.clientX,e.clientY),{passive:true});
-let touch=null;addEventListener('touchstart',e=>{touch=e.touches[0]?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null},{passive:true});
-addEventListener('touchmove',e=>{if(e.touches[0])pointer(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+const thumb=ell(g,x+side*.17,-.34,-.77,.065,.065,.19,fabric,0,0,side*.78);
+ell(g,x+side*.19,-.39,-.91,.052,.052,.09,polymer,0,0,side*.5);
+for(let i=0;i<4;i++){const fx=x+(i-1.5)*.083;ell(g,fx,-.38,-.79,.047,.045,.052,polymer)}
+// stitched glove panel and wrist seams
+for(let i=0;i<3;i++)box(g,.008,.012,.13,stitch,x+(i-1)*.055,-.29,-.73,0,0,side*.1);
+return g}
+const left=hand(-1),right=hand(1);left.position.set(-.04,.02,.03);right.position.set(.03,.02,.03);
+// The support hand sits visibly under the front half; the other wraps the rear grip.
+left.position.x=-.04;left.rotation.z=-.04;right.position.x=.02;right.rotation.z=.05;
+let tx=0,ty=0,x=0,y=0;function pointer(a,b){tx=Math.max(-.3,Math.min(.3,a/innerWidth-.5));ty=Math.max(-.22,Math.min(.22,b/innerHeight-.5))}
+addEventListener('pointermove',e=>pointer(e.clientX,e.clientY),{passive:true});addEventListener('touchmove',e=>{if(e.touches[0])pointer(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
-const clock=new T.Clock();
-function frame(){requestAnimationFrame(frame);const t=clock.getElapsedTime();px+=(targetX-px)*.035;py+=(targetY-py)*.035;
- rig.position.x=-px*.22;rig.position.y=-py*.16+Math.sin(t*1.35)*.008;
- rig.rotation.y=-px*.16;rig.rotation.x=py*.11;
- prop.rotation.z=Math.sin(t*.8)*.008;prop.rotation.x=-.04+Math.sin(t*1.1)*.006;
- left.rotation.z=Math.sin(t*1.2)*.008;right.rotation.z=-Math.sin(t*1.2)*.008;
- renderer.render(scene,camera)}
-frame();
+const clock=new T.Clock();function frame(){requestAnimationFrame(frame);const t=clock.getElapsedTime();x+=(tx-x)*.04;y+=(ty-y)*.04;rig.position.set(-x*.18,-y*.12+Math.sin(t*1.25)*.009,0);rig.rotation.set(y*.1,-x*.14,0);gun.rotation.z=Math.sin(t*.75)*.004;gun.rotation.x=Math.sin(t*1.1)*.004;left.rotation.x=Math.sin(t*1.1)*.008;right.rotation.x=-Math.sin(t*1.1)*.008;renderer.render(scene,camera)}frame();
 })();
-</script>
-</body></html>
+</script></body></html>
