@@ -42,8 +42,12 @@ box(gun,.16,.09,.2,rubber,0,.02,-.82);
 for(let i=0;i<3;i++)box(gun,.22,.018,.025,edge,0,-.13,.28+i*.08);
 // Cleaner stylized tactical gloves, attached to the rifle so both hands visibly hold it.
 function capsule(parent,radius,length,material,x,y,z,rotationZ=0){
- const mesh=new T.Mesh(new T.CapsuleGeometry(radius,length,6,12),material);
- mesh.position.set(x,y,z);mesh.rotation.z=rotationZ;parent.add(mesh);return mesh;
+ const group=new T.Group();group.position.set(x,y,z);group.rotation.z=rotationZ;parent.add(group);
+ const shaft=new T.Mesh(new T.CylinderGeometry(radius,radius,length,16),material);
+ group.add(shaft);
+ const cap1=new T.Mesh(new T.SphereGeometry(radius,16,12),material);cap1.position.y=length/2;group.add(cap1);
+ const cap2=new T.Mesh(new T.SphereGeometry(radius,16,12),material);cap2.position.y=-length/2;group.add(cap2);
+ return group;
 }
 function glove(x,y,z,angle,front){
  const g=new T.Group();gun.add(g);g.position.set(x,y,z);g.rotation.z=angle;
