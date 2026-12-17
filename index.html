@@ -6,7 +6,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script>
 (()=>{const host=document.getElementById('scene');if(!window.THREE){host.textContent='3D konnte nicht geladen werden.';return}
 const T=THREE,scene=new T.Scene();scene.background=new T.Color(0x101923);scene.fog=new T.Fog(0x101923,8,28);
-const camera=new T.PerspectiveCamera(52,innerWidth/innerHeight,.1,80);camera.position.set(0,0,0);
+const camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.1,80);camera.position.set(0,0,0);
 const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;host.appendChild(renderer.domElement);
 scene.add(new T.HemisphereLight(0xb9d3ee,0x222630,2.1));const key=new T.DirectionalLight(0xffe6ce,3.1);key.position.set(-3,5,4);scene.add(key);const rim=new T.PointLight(0x579bff,24,12);rim.position.set(2,1,1);scene.add(rim);const fill=new T.PointLight(0xffb477,8,8);fill.position.set(-2,-1,0);scene.add(fill);
 const bg=new T.Group();scene.add(bg);const floor=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:0x18202a,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.position.y=-3;bg.add(floor);
@@ -19,7 +19,7 @@ function ell(p,x,y,z,sx,sy,sz,m,rx=0,ry=0,rz=0){const o=new T.Mesh(new T.SphereG
 function rod(p,a,b,r,m){const d=new T.Vector3().subVectors(b,a),o=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),16),m);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());p.add(o);return o}
 function cylZ(p,r,len,m,x,y,z){const o=new T.Mesh(new T.CylinderGeometry(r,r,len,32),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);p.add(o);return o}
 // Detailed but fictional non-functional long-range game prop: no working internal mechanism.
-const gun=new T.Group();rig.add(gun);gun.position.set(0,-.12,-1.55);gun.rotation.y=-.025;
+const gun=new T.Group();rig.add(gun);gun.position.set(0,-.10,-2.05);gun.rotation.y=-.025;
 box(gun,.25,.24,1.08,polymer,0,.02,.12); // central body
 box(gun,.31,.16,.66,metal,0,.04,-.04);
 box(gun,.2,.17,.42,rubber,0,-.12,.52); // sculpted stock
@@ -40,27 +40,35 @@ cylZ(optic,.13,.48,polymer,0,0,0);cylZ(optic,.15,.09,metal,0,0,-.22);cylZ(optic,
 for(let z of [-.13,.13]){const ring=new T.Mesh(new T.TorusGeometry(.14,.018,10,32),edge);ring.position.set(0,0,z);optic.add(ring)}
 box(gun,.16,.09,.2,rubber,0,.02,-.82);
 for(let i=0;i<3;i++)box(gun,.22,.018,.025,edge,0,-.13,.28+i*.08);
-// Forearms and believable gloved hands, built from palm, knuckles and articulated finger segments.
-function hand(side){const g=new T.Group();rig.add(g);const x=side<0?-.43:.43;
-const arm=ell(g,x,-.69,-.38,.18,.19,.48,fabric,-.22,0,side*.13);
-const cuff=ell(g,x,-.56,-.11,.19,.18,.18,polymer);box(g,.31,.035,.1,edge,x,-.48,-.13,0,0,side*.06);
-const palm=ell(g,x,-.42,-.75,.18,.14,.23,fabric,-.22,0,side*.06);
-ell(g,x,-.34,-.81,.16,.055,.15,polymer,-.22,0,0);
-for(let i=0;i<4;i++){const fx=x+(i-1.5)*.083;const length=[.17,.2,.19,.16][i];const z=-.94;
-ell(g,fx,-.43,z,.043,.052,length*.58,fabric,-.22,0,0);
-ell(g,fx,-.45,z-.09,.044,.05,.055,polymer,-.22,0,0);
-ell(g,fx,-.43,z-.16,.037,.044,.05,fabric,-.22,0,0);
-ell(g,fx,-.395,z+.005,.022,.012,.055,stitch,-.22,0,0);
+// Cleaner stylized tactical gloves, attached to the rifle so both hands visibly hold it.
+function capsule(parent,radius,length,material,x,y,z,rotationZ=0){
+ const mesh=new T.Mesh(new T.CapsuleGeometry(radius,length,6,12),material);
+ mesh.position.set(x,y,z);mesh.rotation.z=rotationZ;parent.add(mesh);return mesh;
 }
-const thumb=ell(g,x+side*.17,-.34,-.77,.065,.065,.19,fabric,0,0,side*.78);
-ell(g,x+side*.19,-.39,-.91,.052,.052,.09,polymer,0,0,side*.5);
-for(let i=0;i<4;i++){const fx=x+(i-1.5)*.083;ell(g,fx,-.38,-.79,.047,.045,.052,polymer)}
-// stitched glove panel and wrist seams
-for(let i=0;i<3;i++)box(g,.008,.012,.13,stitch,x+(i-1)*.055,-.29,-.73,0,0,side*.1);
-return g}
-const left=hand(-1),right=hand(1);left.position.set(-.04,.02,.03);right.position.set(.03,.02,.03);
-// The support hand sits visibly under the front half; the other wraps the rear grip.
-left.position.x=-.04;left.rotation.z=-.04;right.position.x=.02;right.rotation.z=.05;
+function glove(x,y,z,angle,front){
+ const g=new T.Group();gun.add(g);g.position.set(x,y,z);g.rotation.z=angle;
+ // forearm, cuff and compact palm
+ capsule(g,.105,.34,fabric,0,-.015,.24,front?-.32:.18);
+ ell(g,0,.005,.035,.125,.095,.16,polymer);
+ box(g,.22,.055,.10,metal,0,-.005,.19,0,0,angle*.15);
+ ell(g,0,.025,-.13,.135,.09,.16,fabric,-.15,0,0);
+ // four separate curved fingers with clear joints
+ for(let i=0;i<4;i++){
+   const fx=(i-1.5)*.064;
+   capsule(g,.031,.085,fabric,fx,-.015,-.255,front?-.08:.10);
+   ell(g,fx,-.018,-.325,.032,.034,.04,polymer);
+ }
+ // thumb angled across the grip
+ capsule(g,.038,.105,fabric,front?-.17:.17,.065,-.12,front?-.75:.75);
+ ell(g,front?-.205:.205,.035,-.19,.04,.04,.045,polymer);
+ // subtle knuckle pads and glove seams
+ for(let i=0;i<4;i++)ell(g,(i-1.5)*.064,.052,-.245,.025,.018,.035,metal);
+ box(g,.15,.012,.025,stitch,0,.095,-.105);
+ return g;
+}
+// Support hand under the forward body; rear hand wraps the grip area.
+glove(-.19,-.25,-.68,-.08,true);
+glove(.20,-.26,.48,.12,false);
 let tx=0,ty=0,x=0,y=0;function pointer(a,b){tx=Math.max(-.3,Math.min(.3,a/innerWidth-.5));ty=Math.max(-.22,Math.min(.22,b/innerHeight-.5))}
 addEventListener('pointermove',e=>pointer(e.clientX,e.clientY),{passive:true});addEventListener('touchmove',e=>{if(e.touches[0])pointer(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
