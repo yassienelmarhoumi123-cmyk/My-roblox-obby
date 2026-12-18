@@ -1,81 +1,45 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Sniper – First Person</title>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ice Cream Quest</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b10;color:#eaf1fa;font-family:Inter,system-ui,Arial}#scene{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none}#title{position:absolute;top:22px;left:24px;font-size:11px;letter-spacing:.25em;color:#c3d0df;text-transform:uppercase}#hint{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);font-size:11px;letter-spacing:.1em;color:#aab7c8;text-align:center}#shade{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,transparent 35%,#02040a99 100%)}@media(max-width:600px){#title{top:14px;left:14px;font-size:9px}#hint{bottom:14px;font-size:9px;width:90%}}
-</style></head><body><div id="scene"></div><div id="hud"><div id="title">FIRST PERSON • VIEW MODEL</div><div id="shade"></div><div id="hint">Maus bewegen oder Finger ziehen · Ansicht drehen</div></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script><script>
-(()=>{const host=document.getElementById('scene');if(!window.THREE){host.textContent='3D konnte nicht geladen werden.';return}
-const T=THREE,scene=new T.Scene();scene.background=new T.Color(0x101923);scene.fog=new T.Fog(0x101923,8,28);
-const camera=new T.PerspectiveCamera(68,innerWidth/innerHeight,.1,80);camera.position.set(0,0,0);
-const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;host.appendChild(renderer.domElement);
-scene.add(new T.HemisphereLight(0xb9d3ee,0x222630,2.1));const key=new T.DirectionalLight(0xffe6ce,3.1);key.position.set(-3,5,4);scene.add(key);const rim=new T.PointLight(0x579bff,24,12);rim.position.set(2,1,1);scene.add(rim);const fill=new T.PointLight(0xffb477,8,8);fill.position.set(-2,-1,0);scene.add(fill);
-const bg=new T.Group();scene.add(bg);const floor=new T.Mesh(new T.PlaneGeometry(200,200),new T.MeshStandardMaterial({color:0x18202a,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.position.y=-3;bg.add(floor);
-for(let i=0;i<8;i++){const p=new T.Mesh(new T.BoxGeometry(.08,7,.08),new T.MeshStandardMaterial({color:0x33404d,metalness:.5,roughness:.6}));p.position.set(-7+i*2,-.2,-11);bg.add(p)}
-const rig=new T.Group();camera.add(rig);scene.add(camera);
-const mat=(c,m=0,r=.5)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
-const polymer=mat(0x171d25,.35,.42),metal=mat(0x48515d,.82,.27),edge=mat(0x77818c,.8,.25),rubber=mat(0x10151c,.05,.83),fabric=mat(0x252b32,.02,.92),stitch=mat(0x8c9298,.1,.75),skin=mat(0xc28b68,0,.7),glass=new T.MeshStandardMaterial({color:0x80b9dc,metalness:.7,roughness:.12,transparent:true,opacity:.8,emissive:0x102c48});
-function box(p,w,h,d,m,x,y,z,rx=0,ry=0,rz=0){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);p.add(o);return o}
-function ell(p,x,y,z,sx,sy,sz,m,rx=0,ry=0,rz=0){const o=new T.Mesh(new T.SphereGeometry(1,24,18),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx,ry,rz);p.add(o);return o}
-function rod(p,a,b,r,m){const d=new T.Vector3().subVectors(b,a),o=new T.Mesh(new T.CylinderGeometry(r,r,d.length(),16),m);o.position.copy(a).add(b).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());p.add(o);return o}
-function cylZ(p,r,len,m,x,y,z){const o=new T.Mesh(new T.CylinderGeometry(r,r,len,32),m);o.rotation.x=Math.PI/2;o.position.set(x,y,z);p.add(o);return o}
-// Detailed but fictional non-functional long-range game prop: no working internal mechanism.
-const gun=new T.Group();rig.add(gun);gun.position.set(0,-.10,-2.05);gun.rotation.y=-.025;
-box(gun,.25,.24,1.08,polymer,0,.02,.12); // central body
-box(gun,.31,.16,.66,metal,0,.04,-.04);
-box(gun,.2,.17,.42,rubber,0,-.12,.52); // sculpted stock
-ell(gun,0,-.11,.72,.15,.13,.34,polymer,0,0,0);
-box(gun,.24,.22,.33,polymer,0,.01,.79);
-box(gun,.34,.12,.28,rubber,0,-.01,1.0);
-box(gun,.18,.12,.62,metal,0,.13,-.42);
-box(gun,.13,.09,.18,edge,0,.19,-.68);
-cylZ(gun,.052,.92,metal,0,.045,-1.0);
-cylZ(gun,.068,.18,polymer,0,.045,-1.52);
-cylZ(gun,.058,.025,edge,0,.045,-1.62);
-box(gun,.32,.16,.3,polymer,0,.22,-.28);
-box(gun,.24,.07,.22,metal,0,.32,-.28);
-box(gun,.07,.035,.28,edge,0,.365,-.29);
-for(let i=0;i<5;i++)box(gun,.012,.014,.32,edge,.13+i*.012,.05,-.36);
-const optic=new T.Group();gun.add(optic);optic.position.set(0,.35,-.48);
-cylZ(optic,.13,.48,polymer,0,0,0);cylZ(optic,.15,.09,metal,0,0,-.22);cylZ(optic,.15,.09,metal,0,0,.22);cylZ(optic,.115,.012,glass,0,0,-.27);
-for(let z of [-.13,.13]){const ring=new T.Mesh(new T.TorusGeometry(.14,.018,10,32),edge);ring.position.set(0,0,z);optic.add(ring)}
-box(gun,.16,.09,.2,rubber,0,.02,-.82);
-for(let i=0;i<3;i++)box(gun,.22,.018,.025,edge,0,-.13,.28+i*.08);
-// Cleaner stylized tactical gloves, attached to the rifle so both hands visibly hold it.
-function capsule(parent,radius,length,material,x,y,z,rotationZ=0){
- const group=new T.Group();group.position.set(x,y,z);group.rotation.z=rotationZ;parent.add(group);
- const shaft=new T.Mesh(new T.CylinderGeometry(radius,radius,length,16),material);
- group.add(shaft);
- const cap1=new T.Mesh(new T.SphereGeometry(radius,16,12),material);cap1.position.y=length/2;group.add(cap1);
- const cap2=new T.Mesh(new T.SphereGeometry(radius,16,12),material);cap2.position.y=-length/2;group.add(cap2);
- return group;
-}
-function glove(x,y,z,angle,front){
- const g=new T.Group();gun.add(g);g.position.set(x,y,z);g.rotation.z=angle;
- // forearm, cuff and compact palm
- capsule(g,.105,.34,fabric,0,-.015,.24,front?-.32:.18);
- ell(g,0,.005,.035,.125,.095,.16,polymer);
- box(g,.22,.055,.10,metal,0,-.005,.19,0,0,angle*.15);
- ell(g,0,.025,-.13,.135,.09,.16,fabric,-.15,0,0);
- // four separate curved fingers with clear joints
- for(let i=0;i<4;i++){
-   const fx=(i-1.5)*.064;
-   capsule(g,.031,.085,fabric,fx,-.015,-.255,front?-.08:.10);
-   ell(g,fx,-.018,-.325,.032,.034,.04,polymer);
- }
- // thumb angled across the grip
- capsule(g,.038,.105,fabric,front?-.17:.17,.065,-.12,front?-.75:.75);
- ell(g,front?-.205:.205,.035,-.19,.04,.04,.045,polymer);
- // subtle knuckle pads and glove seams
- for(let i=0;i<4;i++)ell(g,(i-1.5)*.064,.052,-.245,.025,.018,.035,metal);
- box(g,.15,.012,.025,stitch,0,.095,-.105);
- return g;
-}
-// Support hand under the forward body; rear hand wraps the grip area.
-glove(-.19,-.25,-.68,-.08,true);
-glove(.20,-.26,.48,.12,false);
-let tx=0,ty=0,x=0,y=0;function pointer(a,b){tx=Math.max(-.3,Math.min(.3,a/innerWidth-.5));ty=Math.max(-.22,Math.min(.22,b/innerHeight-.5))}
-addEventListener('pointermove',e=>pointer(e.clientX,e.clientY),{passive:true});addEventListener('touchmove',e=>{if(e.touches[0])pointer(e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2))});
-const clock=new T.Clock();function frame(){requestAnimationFrame(frame);const t=clock.getElapsedTime();x+=(tx-x)*.04;y+=(ty-y)*.04;rig.position.set(-x*.18,-y*.12+Math.sin(t*1.25)*.009,0);rig.rotation.set(y*.1,-x*.14,0);gun.rotation.z=Math.sin(t*.75)*.004;gun.rotation.x=Math.sin(t*1.1)*.004;left.rotation.x=Math.sin(t*1.1)*.008;right.rotation.x=-Math.sin(t*1.1)*.008;renderer.render(scene,camera)}frame();
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101b35;color:#fff;font-family:system-ui,Arial}body{display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 20%,#284b78,#10182d 72%)}#app{width:min(100vw,1100px);padding:10px}header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 2px 9px}h1{font-size:clamp(17px,3vw,26px);margin:0;letter-spacing:1px;text-shadow:0 3px #14233d}.stats{display:flex;gap:8px;flex-wrap:wrap;font-weight:800;font-size:13px}.pill{background:#172846;border:2px solid #547da9;border-radius:20px;padding:5px 11px}#frame{position:relative;border:5px solid #b5e9ff;border-radius:14px;overflow:hidden;box-shadow:0 12px 40px #0009;background:#152947}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}#overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#08152bd9;text-align:center;padding:20px}.panel{max-width:430px;background:#1b3153;border:3px solid #a9eaff;border-radius:18px;padding:22px;box-shadow:0 8px 0 #0b1930}.panel h2{margin:0 0 8px;font-size:clamp(23px,5vw,36px)}.panel p{line-height:1.5;color:#d9efff}.btn{border:0;border-radius:12px;background:linear-gradient(#ffdc62,#ff9f3c);color:#472a13;font-weight:900;font-size:17px;padding:12px 24px;box-shadow:0 5px 0 #a85c28;cursor:pointer}.help{font-size:12px;color:#c5dcf4;text-align:center;margin:9px 0 0}#touch{display:none;justify-content:space-between;align-items:center;gap:14px;margin:12px auto 0;max-width:500px;touch-action:none}.pad{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,43px);gap:4px}.pad button,.action{border:2px solid #83c8ed;background:#23466e;color:white;border-radius:10px;font-size:20px;font-weight:900;touch-action:none}.pad button:active,.action:active{background:#397db0}.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}.action{height:86px;width:86px;font-size:13px;background:#246b75}@media(pointer:coarse),(max-width:700px){#touch{display:flex}.help{display:none}#app{padding:7px}.stats{font-size:11px}.pill{padding:4px 8px}}
+</style></head>
+<body><main id="app"><header><h1>🍦 ICE CREAM QUEST</h1><div class="stats"><span class="pill">❤️ <b id="lives">3</b></span><span class="pill">🍒 <b id="fruit">0</b>/<b id="goal">6</b></span><span class="pill">⭐ <b id="score">0</b></span><span class="pill">LEVEL <b id="level">1</b></span></div></header>
+<div id="frame"><canvas id="game" width="720" height="480" aria-label="Ice Cream Quest Spiel"></canvas><div id="overlay"><div class="panel"><h2>🍦 Ice Cream Quest</h2><p>Sammle alle Früchte und weiche den frechen Schneemonstern aus! Baue mit deiner Eis-Kraft kurzlebige Eisblöcke.</p><p><b>Steuerung:</b> WASD oder Pfeiltasten · Leertaste = Eiswand</p><button class="btn" id="start">SPIEL STARTEN</button></div></div></div>
+<div id="touch"><div class="pad"><button class="up" data-key="ArrowUp">▲</button><button class="left" data-key="ArrowLeft">◀</button><button class="down" data-key="ArrowDown">▼</button><button class="right" data-key="ArrowRight">▶</button></div><button class="action" id="freeze">🧊<br>EISWAND</button></div><p class="help">Pfeiltasten / WASD bewegen · Leertaste setzt eine Eiswand · R startet neu</p></main>
+<script>
+(()=>{const c=document.getElementById('game'),ctx=c.getContext('2d'),overlay=document.getElementById('overlay');const W=720,H=480,C=40,cols=18,rows=12;
+const levels=[
+["##################","#..F....#....F...#","#.##.##.#.##.##..#","#....#.....#.....#","###..#.###.#..##..#","#F...#..E..#...F..#","#.####.###.####...#","#....#.....#......#","#.##.#.###.#.##...#","#..F.....E....F..#","#......P.........#","##################"],
+["##################","#F...#......#...F#","#.##.#.####.#.##..#","#....#..E...#.....#","##.###.##.#.###.###","#......#..#.......#","#.####.#.##.####..#","#....#......#.....#","#.##.####.#.#.##..#","#F...E....#....F..#","#........P.......#","##################"],
+["##################","#..F.....#.....F.#","#.###.##.#.##.##..#","#.....#.....#.....#","###.#.#.###.#.##..#","#F..#...E...#...F.#","#.####.###.####...#","#....#.....#......#","#.##.#.###.#.##...#","#..F....E.....F..#","#......P.........#","##################"]
+];
+let map=[],player,enemies=[],fruits=[],walls=[],score=0,lives=3,level=1,playing=false,keys={},last=0,moveClock=0,freezeCd=0,fruitCount=0;
+const el=id=>document.getElementById(id);
+function loadLevel(){const src=levels[(level-1)%levels.length];map=src.map(r=>r.split(''));enemies=[];fruits=[];walls=[];for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){if(map[y][x]==='P'){player={x,y,dir:1};map[y][x]='.'}if(map[y][x]==='E'){enemies.push({x,y,step:0});map[y][x]='.'}if(map[y][x]==='F'){fruits.push({x,y,bob:Math.random()*6});map[y][x]='.'}}fruitCount=0;updateHud()}
+function updateHud(){el('lives').textContent=lives;el('fruit').textContent=fruitCount;el('goal').textContent=fruits.length+fruitCount;el('score').textContent=score;el('level').textContent=level}
+function tile(x,y){return x<0||y<0||x>=cols||y>=rows||map[y][x]==='#'}
+function blocked(x,y){return tile(x,y)||walls.some(w=>w.x===x&&w.y===y)}
+function move(dx,dy){if(!playing)return;const nx=player.x+dx,ny=player.y+dy;if(!blocked(nx,ny)){player.x=nx;player.y=ny;if(dx)player.dir=dx;const i=fruits.findIndex(f=>f.x===nx&&f.y===ny);if(i>=0){fruits.splice(i,1);fruitCount++;score+=100;updateHud();if(!fruits.length){level++;score+=250;loadLevel();flash('LEVEL '+level+'!');}}}}
+function makeWall(){if(!playing||freezeCd>0)return;const x=player.x+player.dir,y=player.y;if(blocked(x,y))return;walls.push({x,y,t:260});freezeCd=500;const e=enemies.find(e=>e.x===x&&e.y===y);if(e)e.stun=240}
+function flash(s){message=s;messageTime=90}let message='',messageTime=0;
+function draw(){ctx.clearRect(0,0,W,H);const bg=ctx.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1b4770');bg.addColorStop(1,'#122b4b');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){let px=x*C,py=y*C;if(map[y][x]==='#'){ctx.fillStyle='#9be8ff';ctx.fillRect(px+1,py+1,C-2,C-2);ctx.fillStyle='#d9f8ff';ctx.fillRect(px+4,py+4,C-8,7);ctx.fillStyle='#65b8e4';ctx.fillRect(px+3,py+C-8,C-6,5);ctx.fillStyle='#b8efff';ctx.fillRect(px+7,py+13,5,4);ctx.fillRect(px+27,py+25,6,5)}else{ctx.fillStyle=(x+y)%2?'#193b60':'#1b4168';ctx.fillRect(px,py,C,C);ctx.fillStyle='#28547a';ctx.fillRect(px+5,py+7,2,2)}}
+for(const w of walls){ctx.fillStyle='#d7fbff';ctx.fillRect(w.x*C+3,w.y*C+3,C-6,C-6);ctx.fillStyle='#82d9ff';ctx.fillRect(w.x*C+7,w.y*C+7,C-14,8)}
+for(const f of fruits){let bob=Math.sin((performance.now()/180)+f.bob)*3,px=f.x*C+20,py=f.y*C+20+bob;ctx.fillStyle='#ff4f72';ctx.beginPath();ctx.arc(px,py+2,9,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ff9caf';ctx.beginPath();ctx.arc(px-3,py-2,3,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#7be08b';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(px,py-7);ctx.lineTo(px+4,py-13);ctx.stroke()}
+for(const e of enemies){let px=e.x*C+20,py=e.y*C+20;ctx.fillStyle=e.stun>0?'#b8f5ff':'#f29a55';ctx.beginPath();ctx.arc(px,py,15,Math.PI,0);ctx.lineTo(px+15,py+12);ctx.lineTo(px+8,py+8);ctx.lineTo(px,py+13);ctx.lineTo(px-8,py+8);ctx.lineTo(px-15,py+12);ctx.closePath();ctx.fill();ctx.fillStyle='#fff';ctx.fillRect(px-8,py-3,5,7);ctx.fillRect(px+3,py-3,5,7);ctx.fillStyle='#26334c';ctx.fillRect(px-6,py,2,4);ctx.fillRect(px+5,py,2,4)}
+// original pixel-art ice-cream hero
+let px=player.x*C+20,py=player.y*C+20;ctx.fillStyle='#f8c58a';ctx.beginPath();ctx.moveTo(px-9,py+7);ctx.lineTo(px+9,py+7);ctx.lineTo(px,py+21);ctx.closePath();ctx.fill();ctx.fillStyle='#fff0c8';ctx.beginPath();ctx.arc(px,py-3,13,Math.PI,0);ctx.lineTo(px+13,py+4);ctx.quadraticCurveTo(px,py+14,px-13,py+4);ctx.closePath();ctx.fill();ctx.fillStyle='#f5a4bd';ctx.fillRect(px-10,py-1,20,5);ctx.fillStyle='#26334c';ctx.fillRect(px-5,py-4,3,4);ctx.fillRect(px+3,py-4,3,4);ctx.fillStyle='#fff';ctx.fillRect(px-5,py-5,1,1);ctx.fillRect(px+3,py-5,1,1);
+if(messageTime>0){messageTime--;ctx.fillStyle='#fff';ctx.font='bold 30px system-ui';ctx.textAlign='center';ctx.shadowColor='#07152a';ctx.shadowBlur=8;ctx.fillText(message,W/2,40);ctx.shadowBlur=0}}
+function enemyStep(){for(const e of enemies){if(e.stun>0){e.stun-=80;continue}e.step++;if(e.step%3)continue;let dx=Math.sign(player.x-e.x),dy=Math.sign(player.y-e.y),opts=Math.random()<.65?[[dx,0],[0,dy],[0,-dy],[-dx,0]]:[[0,dy],[dx,0],[-dx,0],[0,-dy]];for(const [a,b] of opts){if((a||b)&&!blocked(e.x+a,e.y+b)){e.x+=a;e.y+=b;break}}if(e.x===player.x&&e.y===player.y){lives--;updateHud();if(lives<=0){playing=false;showEnd('GAME OVER','Du hast '+score+' Punkte gesammelt.');}else{loadLevel();flash('Pass auf!');}return}}}
+function showEnd(title,desc){overlay.innerHTML='<div class="panel"><h2>'+title+'</h2><p>'+desc+'</p><button class="btn" id="start">NOCHMAL SPIELEN</button></div>';overlay.style.display='flex';el('start').onclick=restart}
+function restart(){score=0;lives=3;level=1;loadLevel();playing=true;overlay.style.display='none';last=performance.now()}
+function tick(t){if(playing){let dt=Math.min(50,t-last);moveClock+=dt;freezeCd=Math.max(0,freezeCd-dt);walls.forEach(w=>w.t-=dt);walls=walls.filter(w=>w.t>0);if(moveClock>125){moveClock=0;let dx=0,dy=0;if(keys.ArrowLeft||keys.a)dx=-1;else if(keys.ArrowRight||keys.d)dx=1;else if(keys.ArrowUp||keys.w)dy=-1;else if(keys.ArrowDown||keys.s)dy=1;if(dx||dy)move(dx,dy);enemyStep()}last=t}draw();requestAnimationFrame(tick)}
+window.addEventListener('keydown',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key===' ')makeWall();if(k==='r'&&!playing)restart()});window.addEventListener('keyup',e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const on=e=>{e.preventDefault();keys[k]=true},off=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,off))});
+el('freeze').addEventListener('pointerdown',e=>{e.preventDefault();makeWall()});el('start').onclick=restart;
+loadLevel();requestAnimationFrame(tick);
 })();
 </script></body></html>
